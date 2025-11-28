@@ -1,0 +1,74 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("D:\\Android\\ljj.jks")
+            storePassword = "31415926535ljj"
+            keyAlias = "ljj"
+            keyPassword = "31415926535ljj"
+        }
+    }
+    namespace = "com.ljj.weaknow"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.ljj.weaknow"
+        minSdk = 24
+        //noinspection OldTargetApi
+        targetSdk = 35
+        versionCode = 1
+        val stringsContent = File(project.rootDir, "app/src/main/res/values/strings.xml").readText()
+        val versionRegex = Regex("<string name=\"app_version_name\">(.*?)</string>")
+        val versionMatch = versionRegex.find(stringsContent)
+        val versionNameFromStrings = versionMatch?.groups?.get(1)?.value ?: "未知版本"
+        versionName = versionNameFromStrings
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.ui.tooling.preview)
+    implementation(libs.androidx.material3)
+    implementation(libs.amap.location)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
+}
