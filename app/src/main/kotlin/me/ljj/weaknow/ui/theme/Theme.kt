@@ -1,4 +1,4 @@
-package com.ljj.weaknow.ui.theme
+package me.ljj.weaknow.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

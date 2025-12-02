@@ -13,11 +13,11 @@ android {
             keyPassword = "31415926535ljj"
         }
     }
-    namespace = "com.ljj.weaknow"
+    namespace = "me.ljj.weaknow"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ljj.weaknow"
+        applicationId = "me.ljj.weaknow"
         minSdk = 24
         //noinspection OldTargetApi
         targetSdk = 35
