@@ -1,0 +1,46 @@
+# 构建的应用文件
+*.apk
+*.ap_
+*.aab
+
+# Java 类文件
+*.class
+
+# 生成的文件
+/bin/
+/gen/
+/out/
+
+# Gradle 相关文件
+/.gradle/
+/build/
+
+# 本地配置文件 (SDK 路径等)
+/local.properties
+
+# IDE 相关文件
+*.iml
+/.idea/
+*.DS_Store
+
+# 日志文件
+*.log
+
+# 截图捕获文件夹
+/captures/
+
+# 外部原生构建文件夹
+.externalNativeBuild/
+.cxx/
+
+# 密钥库文件
+*.jks
+*.keystore
+
+# 临时文件和缓存
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml

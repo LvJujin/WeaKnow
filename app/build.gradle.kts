@@ -7,13 +7,14 @@ plugins {
 android {
     signingConfigs {
         getByName("debug") {
-            storeFile = file("D:\\Android\\ljj.jks")
+            storeFile = file("keystore/ljj.jks")
             storePassword = "31415926535ljj"
             keyAlias = "ljj"
             keyPassword = "31415926535ljj"
         }
     }
     namespace = "me.ljj.weaknow"
+    //noinspection GradleDependency
     compileSdk = 35
 
     defaultConfig {
@@ -30,6 +31,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             abiFilters += listOf("armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        }
+    }
+
+    applicationVariants.all {
+        outputs.all {
+            val stringsContent = File(project.rootDir, "app/src/main/res/values/strings.xml").readText()
+            val systemLanguage = System.getProperty("user.language") ?: "zh"
+            val appNameKey = if (systemLanguage.startsWith("zh")) {
+                "app_name_zh"
+            } else {
+                "app_name_en"
+            }
+            val appNameRegex = Regex("<string name=\"$appNameKey\">(.*?)</string>")
+            val appNameMatch = appNameRegex.find(stringsContent)
+            val appName = appNameMatch?.groups?.get(1)?.value ?: "知风雨"
+            val versionRegex = Regex("<string name=\"app_version_name\">(.*?)</string>")
+            val versionMatch = versionRegex.find(stringsContent)
+            val appVersionName = versionMatch?.groups?.get(1)?.value ?: "未知版本"
+            val output = this as com.android.build.gradle.internal.api.BaseVariantOutputImpl
+            output.outputFileName = "${appName}-${appVersionName}.apk"
         }
     }
 
