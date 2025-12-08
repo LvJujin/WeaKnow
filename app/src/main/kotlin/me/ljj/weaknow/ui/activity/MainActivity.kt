@@ -1,4 +1,4 @@
-package me.ljj.weaknow
+package me.ljj.weaknow.ui.activity
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
