@@ -12,9 +12,15 @@ object ToastManager {
      * @param text 要显示的文本
      * @param duration 显示时长（默认 Toast.LENGTH_SHORT）
      */
-    fun show(context: Context, text: CharSequence, duration: Int) {
+    fun show(context: Context, text: CharSequence, duration: Int = Toast.LENGTH_SHORT) {
         currentToast?.cancel()
-        currentToast = Toast.makeText(context, text, duration)
-        currentToast?.show()
+        currentToast = Toast.makeText(context, text, duration).apply { show() }
+    }
+
+    /**
+     * 取消当前 Toast
+     */
+    fun cancel() {
+        currentToast?.cancel()
     }
 }
