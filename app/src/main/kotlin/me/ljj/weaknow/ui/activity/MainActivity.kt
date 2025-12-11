@@ -91,6 +91,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * 背景壁纸
+     */
     @Composable
     fun BackgroundWallpaper(
         content: @Composable () -> Unit
