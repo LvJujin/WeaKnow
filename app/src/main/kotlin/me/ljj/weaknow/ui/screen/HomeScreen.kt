@@ -283,11 +283,11 @@ fun ContentArea(
                     style = MaterialTheme.typography.titleLarge
                 )
             }
-        }
-        LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(2)
-        ) {
-            
+            LazyVerticalStaggeredGrid(
+                columns = StaggeredGridCells.Fixed(2)
+            ) {
+
+            }
         }
     }
 }
