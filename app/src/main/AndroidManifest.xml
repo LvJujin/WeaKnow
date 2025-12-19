@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
+        android:name=".application.WeaKnowApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -19,7 +20,7 @@
             android:name="com.amap.api.v2.apikey"
             android:value="@string/amap_api_key"/>
         <activity
-            android:name=".ui.activity.MainActivity"
+            android:name=".ui.activity.HomeActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:theme="@style/Theme.WeaKnow">
