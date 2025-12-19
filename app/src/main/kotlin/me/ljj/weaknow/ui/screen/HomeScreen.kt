@@ -8,8 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,10 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
@@ -36,6 +32,7 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -238,55 +235,65 @@ fun ContentArea(
     viewModel: HomeViewModel,
     innerPadding: PaddingValues = PaddingValues()
 ) {
+    var isRefreshing by remember { mutableStateOf(false) }
+    var showTips by remember { mutableStateOf(true) }
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
             .padding(horizontal = Padding.AREA_INNER)
     ) {
-        var showTips by remember { mutableStateOf(true) }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .scrollable(
-                    state = rememberScrollState(),
-                    orientation = Orientation.Vertical
-                ),
-            verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-        ) {
-            if (showTips) {
-                TransparentCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        ToastManager.show(context, "click")
-                    }
-                ) {
-                    Text(
-                        text = "提示",
-                        style = MaterialTheme.typography.titleLarge
-                    )
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                isRefreshing = true
+                viewModel.updateCurrentWeather(
+                    latitude = 39.9,
+                    longitude = 116.4
+                ) { response ->
+                    isRefreshing = false
+                    ToastManager.show(context, "当前天气：${response.getOrNull()?.now?.text}")
                 }
             }
-            TransparentCard(
-                modifier = Modifier.fillMaxWidth()
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
-                Text(
-                    text = "24小时天气",
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-            TransparentCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "7天天气",
-                    style = MaterialTheme.typography.titleLarge
-                )
-            }
-            LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(2)
-            ) {
-
+                if (showTips) {
+                    item {
+                        TransparentCard(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "提示",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                    }
+                }
+                item {
+                    TransparentCard(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "24小时天气",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
+                item {
+                    TransparentCard(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "7天天气",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
+                // LazyVerticalStaggeredGrid
             }
         }
     }
