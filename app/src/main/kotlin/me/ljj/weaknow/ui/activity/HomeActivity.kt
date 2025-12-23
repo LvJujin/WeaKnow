@@ -2,32 +2,64 @@
 
 package me.ljj.weaknow.ui.activity
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.data.repository.AMapRepository
+import me.ljj.weaknow.data.repository.QWeatherRepository
 import me.ljj.weaknow.ui.screen.Navigation
 import me.ljj.weaknow.ui.theme.WeaKnowTheme
 import me.ljj.weaknow.viewmodel.HomeViewModel
+import me.ljj.weaknow.viewmodel.HomeViewModelFactory
 
 class HomeActivity : ComponentActivity() {
     private lateinit var viewModel: HomeViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        checkAndRequestPermission()
         initDispatcher()
-        viewModel = ViewModelProvider(this)[HomeViewModel::class.java]
+        initViewModel()
         enableEdgeToEdge()
         setContent {
             WeaKnowTheme {
                 Navigation(this, viewModel)
             }
+        }
+    }
+
+    private fun checkAndRequestPermission() {
+        val permissions = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        val permissionsToRequest = permissions.filter { permission ->
+            ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
+        }.toTypedArray()
+        val locationPermissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { permissions ->
+            val allGranted = permissions.values.all { it }
+            if (!allGranted) {
+                ToastManager.show(this, "需要相关权限才能提供更好的服务", Toast.LENGTH_LONG)
+            }
+        }
+        if (permissionsToRequest.isNotEmpty()) {
+            locationPermissionLauncher.launch(permissionsToRequest)
         }
     }
 
@@ -47,5 +79,12 @@ class HomeActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    private fun initViewModel() {
+        val qWeatherRepository = QWeatherRepository()
+        val aMapRepository = AMapRepository(this)
+        val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository)
+        viewModel = ViewModelProvider(this, factory)[HomeViewModel::class.java]
     }
 }

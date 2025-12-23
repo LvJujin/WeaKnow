@@ -2,6 +2,7 @@ package me.ljj.weaknow.application
 
 import android.app.Application
 import android.util.Log
+import com.amap.api.location.AMapLocationClient
 import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -16,5 +17,11 @@ class WeaKnowApplication : Application() {
                     "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
                         .format(Date(startTime))}"
         )
+        initAMap()
+    }
+
+    private fun initAMap() {
+        AMapLocationClient.updatePrivacyShow(this,true,true)
+        AMapLocationClient.updatePrivacyAgree(this,true)
     }
 }
