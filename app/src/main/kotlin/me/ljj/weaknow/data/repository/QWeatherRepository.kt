@@ -7,7 +7,7 @@ import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
 import me.ljj.weaknow.data.remote.client.WeatherApiClient
 import me.ljj.weaknow.domain.model.WeatherResponse
 
-class WeatherRepository() {
+class QWeatherRepository() {
     companion object {
         private const val QWEATHER_API_KEY = "e2fde5091e7b485684da8b6aba7baf85"
         private const val PACKAGE_NAME = "me.ljj.weaknow"

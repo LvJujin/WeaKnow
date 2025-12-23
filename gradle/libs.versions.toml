@@ -12,6 +12,7 @@ composeBom = "2025.09.01"
 lifecycleRuntimeCompose = "2.10.0"
 mockitoCore = "5.7.0"
 navigationCompose = "2.9.6"
+constraintlayoutCompose = "1.0.1"
 amap-location = "6.5.0"
 retrofit = "3.0.0"
 converterGson = "3.0.0"
@@ -34,6 +35,7 @@ androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycleRuntimeCompose" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+androidx-constraintlayout-compose = { module = "androidx.constraintlayout:constraintlayout-compose", version.ref = "constraintlayoutCompose" }
 material-icons-core= { group = "androidx.compose.material", name = "material-icons-core" }
 material-icons-extended= { group = "androidx.compose.material", name = "material-icons-extended" }
 amap-location = { module = "com.amap.api:location", version.ref = "amap-location" }
