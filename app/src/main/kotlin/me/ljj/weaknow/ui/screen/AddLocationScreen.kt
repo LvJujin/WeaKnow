@@ -2,10 +2,8 @@ package me.ljj.weaknow.ui.screen
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,16 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import me.ljj.weaknow.core.constant.Alpha
-import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.RecommendedCities
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.ui.component.GridItem
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
@@ -83,15 +76,15 @@ fun AddLocationScreen(
                 modifier = Modifier.fillMaxSize()
             ) {
                 val itemsCount = 1 + RecommendedCities.cities.size
-                items(7) { index ->
+                items(RecommendedCities.cities.size) { index ->
                     val itemText = when (index) {
                         0 -> "当前位置"
                         else -> RecommendedCities.cities[index - 1].name
                     }
                     GridItem(
                         text = itemText,
-                        showTopBorder = index < columnSize,
-                        showLeftBorder = index % columnSize == 0,
+                        index = index,
+                        columnSize = columnSize
                     ) {
                         when (index) {
                             0 -> { viewModel.getLocation { result ->
@@ -112,60 +105,5 @@ fun AddLocationScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun GridItem(
-    text: String,
-    showTopBorder: Boolean = false,
-    showLeftBorder: Boolean = false,
-    onClick: () -> Unit
-) {
-    val borderColor = MaterialTheme.colorScheme.onTertiary.copy(alpha = Alpha.BORDER)
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .drawBehind {
-                drawLine(
-                    color = borderColor,
-                    start = Offset(0f, size.height),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-                drawLine(
-                    color = borderColor,
-                    start = Offset(size.width, 0f),
-                    end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx()
-                )
-                if (showTopBorder) {
-                    drawLine(
-                        color = borderColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(size.width, 0f),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                }
-                if (showLeftBorder) {
-                    drawLine(
-                        color = borderColor,
-                        start = Offset(0f, 0f),
-                        end = Offset(0f, size.height),
-                        strokeWidth = 1.dp.toPx()
-                    )
-                }
-            }
-            .padding(horizontal = Padding.CARD_INNER, vertical = Padding.LOCATION_CARD_INNER),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.bodyLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
