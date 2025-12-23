@@ -12,12 +12,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
@@ -41,10 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavController
@@ -55,12 +50,14 @@ import me.ljj.weaknow.R
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.ui.component.TransparentCard
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
 enum class Screen(val route: String) {
     Home("home"),
-    UserLocation("userLocation")
+    UserLocation("userLocation"),
+    AddLocation("addLocation")
 }
 
 enum class WallPaperType {
@@ -82,17 +79,34 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { fullWidth -> -fullWidth },
-                    animationSpec = tween(200)
+                    animationSpec = tween(240)
                 )
             },
             exitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> -fullWidth },
-                    animationSpec = tween(200)
+                    animationSpec = tween(240)
                 )
             }
         ) {
-            UserLocationScreen(context)
+            UserLocationScreen(context, navController)
+        }
+        composable(
+            Screen.AddLocation.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { fullWidth -> 2 * fullWidth },
+                    animationSpec = tween(240)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> -2 * fullWidth },
+                    animationSpec = tween(240)
+                )
+            }
+        ) {
+            AddLocationScreen(context, viewModel, navController)
         }
     }
 }
@@ -108,7 +122,67 @@ fun HomeScreen(
 ) {
     Scaffold(
         topBar = {
-            TopTitleBar(navController)
+            TopTitleBar(
+                leftContent = {
+                    IconButton(
+                        onClick = {
+                            navController.navigate(Screen.UserLocation.route) {
+                                launchSingleTop = true
+                            }
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.BUTTON),
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "所在地管理")
+                    }
+                },
+                titleContent = {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "标题",
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        LazyRow {  }
+                    }
+                },
+                rightContent = {
+                    Box {
+                        var expanded by remember { mutableStateOf(false) }
+                        IconButton(
+                            onClick = { expanded = true },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.BUTTON),
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(Icons.Default.Menu, contentDescription = "菜单")
+                        }
+                        DropdownMenu(
+                            expanded = expanded,
+                            onDismissRequest = { expanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("设置") },
+                                onClick = {
+                                    expanded = false
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("关于") },
+                                onClick = {
+                                    expanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+            )
         }
     ) { innerPadding ->
         BackgroundWallpaper {
@@ -153,80 +227,6 @@ fun BackgroundWallpaper(
 }
 
 /**
- * 顶部标题栏
- */
-@Composable
-fun TopTitleBar(
-    navController: NavController
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(Color.Transparent)
-            .padding(top = with(LocalDensity.current) {
-                WindowInsets.statusBars.getTop(this).toDp()
-            })
-            .padding(Padding.AREA_INNER),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        IconButton(
-            onClick = {
-                navController.navigate(Screen.UserLocation.route) {
-                    launchSingleTop = true
-                }
-            },
-            colors = IconButtonDefaults.iconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.BUTTON),
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        ) {
-            Icon(Icons.Default.Add, contentDescription = "所在地管理")
-        }
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = "标题",
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleLarge
-            )
-            LazyRow {  }
-        }
-        Box {
-            var expanded by remember { mutableStateOf(false) }
-            IconButton(
-                onClick = { expanded = true },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.BUTTON),
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(Icons.Default.Menu, contentDescription = "菜单")
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                DropdownMenuItem(
-                    text = { Text("设置") },
-                    onClick = {
-                        expanded = false
-                    }
-                )
-                DropdownMenuItem(
-                    text = { Text("关于") },
-                    onClick = {
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-/**
  * 内容区
  */
 @Composable
@@ -247,14 +247,16 @@ fun ContentArea(
             isRefreshing = isRefreshing,
             onRefresh = {
                 isRefreshing = true
-                viewModel.updateCurrentWeather(
-                    latitude = 39.9,
-                    longitude = 116.4
-                ) { response ->
+                viewModel.updateCurrentWeather(39.9, 116.4) { result ->
                     isRefreshing = false
-                    ToastManager.show(context, "当前天气：${response.getOrNull()?.now?.text}")
+                    if (result.isSuccess) {
+                        ToastManager.show(context, "当前天气：${result.getOrNull()?.now?.text}")
+                    } else {
+                        ToastManager.show(context, "刷新失败，请检查网络连接")
+                    }
                 }
-            }
+            },
+            contentAlignment = Alignment.TopCenter
         ) {
             LazyColumn(
                 modifier = Modifier
