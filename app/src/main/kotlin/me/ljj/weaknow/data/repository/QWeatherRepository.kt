@@ -1,11 +1,10 @@
 package me.ljj.weaknow.data.repository
 
 import android.util.Log
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
-import me.ljj.weaknow.data.remote.client.WeatherApiClient
-import me.ljj.weaknow.domain.model.WeatherResponse
+import me.ljj.weaknow.data.remote.client.QWeatherApiClient
+import me.ljj.weaknow.domain.model.DailyWeatherResponse
+import me.ljj.weaknow.domain.model.NowWeatherResponse
 
 class QWeatherRepository() {
     companion object {
@@ -14,24 +13,50 @@ class QWeatherRepository() {
         private const val CERT_SHA1 = "91:E6:23:B0:97:93:14:82:40:24:7A:D3:50:3B:59:A3:7C:E8:61:16"
     }
 
-    private val apiService = WeatherApiClient.apiService
+    private val apiService = QWeatherApiClient.apiService
 
-    suspend fun getCurrentWeather(latitude: Double, longitude: Double): Result<WeatherResponse> {
-        return withContext(Dispatchers.IO) {
-            try {
-                val location = "$longitude,$latitude"
-                val response = apiService.getCurrentWeather(QWEATHER_API_KEY, PACKAGE_NAME, CERT_SHA1, location)
-                Log.d(TAG, "getCurrentWeather: \n" + "天气：${response.body()?.now?.text}")
-                if (response.isSuccessful) {
-                    response.body()?.let { weatherResponse ->
-                        Result.success(weatherResponse)
-                    } ?: Result.failure(Exception("空白的响应"))
-                } else {
-                    Result.failure(Exception("API错误: ${response.code()}"))
-                }
-            } catch (e: Exception) {
-                Result.failure(e)
+    suspend fun getNowWeather(latitude: Double, longitude: Double): Result<NowWeatherResponse> {
+        return try {
+            val location = "$longitude,$latitude"
+            val response = apiService.getNowWeather(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                location
+            )
+            Log.d(TAG, "getNowWeather: \n" + "天气：${response.body()?.now?.text}")
+            if (response.isSuccessful) {
+                response.body()?.let { nowWeatherResponse ->
+                    Result.success(nowWeatherResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
             }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getDailyWeather(days: Int, latitude: Double, longitude: Double): Result<DailyWeatherResponse> {
+        return try {
+            val location = "$longitude,$latitude"
+            val response = apiService.getDailyWeather(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                days,
+                location
+            )
+            Log.d(TAG, "getDailyWeather: \n" + "天气：${response.body()?.daily?.firstOrNull()?.textDay}")
+            if (response.isSuccessful) {
+                response.body()?.let { dailyWeatherResponse ->
+                    Result.success(dailyWeatherResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }

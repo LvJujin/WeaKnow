@@ -5,6 +5,11 @@ import com.amap.api.location.AMapLocation
 import com.amap.api.location.AMapLocationClient
 import com.amap.api.location.AMapLocationClientOption
 import com.amap.api.location.AMapLocationListener
+import com.amap.api.services.core.LatLonPoint
+import com.amap.api.services.geocoder.GeocodeResult
+import com.amap.api.services.geocoder.GeocodeSearch
+import com.amap.api.services.geocoder.RegeocodeQuery
+import com.amap.api.services.geocoder.RegeocodeResult
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -42,6 +47,40 @@ class AMapRepository(private val context: Context) {
         continuation.invokeOnCancellation {
             locationClient.stopLocation()
             locationClient.setLocationListener(null)
+        }
+    }
+
+    suspend fun convertCoordinateToLocation(latitude: Double, longitude: Double): Result<AMapLocation> =
+    suspendCancellableCoroutine { continuation ->
+        val geocodeSearch = GeocodeSearch(context)
+        val listener = object : GeocodeSearch.OnGeocodeSearchListener {
+            override fun onRegeocodeSearched(result: RegeocodeResult?, rCode: Int) {
+                if (rCode == 1000 && result != null) {
+                    val regeocodeAddress = result.regeocodeAddress
+                    val location = AMapLocation("amap").apply {
+                        this.adCode = regeocodeAddress.adCode
+                        this.cityCode = regeocodeAddress.cityCode
+                        this.latitude = latitude
+                        this.longitude = longitude
+                        this.province = regeocodeAddress.province
+                        this.city = regeocodeAddress.city
+                        this.district = ""
+                    }
+                    continuation.resume(Result.success(location))
+                } else {
+                    val errorMsg = "逆地理编码失败: $rCode"
+                    continuation.resume(Result.failure(Exception(errorMsg)))
+                }
+            }
+            override fun onGeocodeSearched(geocodeResult: GeocodeResult?, rCode: Int) {}
+        }
+        geocodeSearch.setOnGeocodeSearchListener(listener)
+        val query = RegeocodeQuery(LatLonPoint(latitude, longitude), 200f, GeocodeSearch.AMAP)
+        geocodeSearch.getFromLocationAsyn(query)
+        // 设置协程取消时的清理逻辑
+        continuation.invokeOnCancellation {
+            // 高德地图 SDK 没有直接取消请求的方法，通过移除监听器来清理
+            geocodeSearch.setOnGeocodeSearchListener(null)
         }
     }
 }

@@ -12,14 +12,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Circle
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,27 +36,34 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.collectLatest
 import me.ljj.weaknow.R
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
-import me.ljj.weaknow.ui.component.TransparentCard
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
 enum class Screen(val route: String) {
@@ -89,7 +101,7 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
                 )
             }
         ) {
-            UserLocationScreen(context, navController)
+            UserLocationScreen(context, viewModel, navController)
         }
         composable(
             Screen.AddLocation.route,
@@ -131,7 +143,7 @@ fun HomeScreen(
                             }
                         },
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.BUTTON),
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.WIDGET),
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     ) {
@@ -139,16 +151,40 @@ fun HomeScreen(
                     }
                 },
                 titleContent = {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "标题",
-                            textAlign = TextAlign.Center,
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                        LazyRow {  }
+                    val locations by viewModel.userLocationList.collectAsState()
+                    val locationIndex by viewModel.index.collectAsState()
+                    if (locations.isEmpty()) {
+                        Text("")
+                    } else {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = locations[locationIndex].name,
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Row {
+                                for (i in locations.indices) {
+                                    val location = locations[i]
+                                    Icon(
+                                        imageVector = if (location.isDefault) {
+                                            Icons.Default.LocationOn
+                                        } else {
+                                            Icons.Default.Circle
+                                        },
+                                        contentDescription = "",
+                                        modifier = Modifier.size(8.dp),
+                                        tint = if (i == locationIndex) {
+                                            MaterialTheme.colorScheme.onBackground.copy(Alpha.WIDGET)
+                                        } else {
+                                            MaterialTheme.colorScheme.primary.copy(Alpha.WIDGET)
+                                        }
+                                    )
+                                }
+                            }
+                        }
                     }
                 },
                 rightContent = {
@@ -157,7 +193,7 @@ fun HomeScreen(
                         IconButton(
                             onClick = { expanded = true },
                             colors = IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.BUTTON),
+                                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = Alpha.WIDGET),
                                 contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
@@ -186,7 +222,7 @@ fun HomeScreen(
         }
     ) { innerPadding ->
         BackgroundWallpaper {
-            ContentArea(context, viewModel, innerPadding)
+            HomeContent(context, viewModel, navController, innerPadding)
         }
     }
 }
@@ -203,7 +239,7 @@ fun BackgroundWallpaper(
         modifier = Modifier.fillMaxSize().then(
             when (type) {
                 WallPaperType.IMAGE -> Modifier
-                WallPaperType.COLOR -> Modifier.background(MaterialTheme.colorScheme.tertiary)
+                WallPaperType.COLOR -> Modifier.background(MaterialTheme.colorScheme.background)
                 WallPaperType.GRADIENT -> Modifier.background(
                     Brush.verticalGradient(
                         listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary)
@@ -230,72 +266,135 @@ fun BackgroundWallpaper(
  * 内容区
  */
 @Composable
-fun ContentArea(
+fun HomeContent(
     context: Context,
     viewModel: HomeViewModel,
+    navController: NavController,
     innerPadding: PaddingValues = PaddingValues()
 ) {
     var isRefreshing by remember { mutableStateOf(false) }
     var showTips by remember { mutableStateOf(true) }
+    val locations by viewModel.userLocationList.collectAsState()
+    val locationIndex by viewModel.index.collectAsState()
     Box(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
-            .padding(horizontal = Padding.AREA_INNER)
     ) {
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = {
-                isRefreshing = true
-                viewModel.updateCurrentWeather(39.9, 116.4) { result ->
-                    isRefreshing = false
-                    if (result.isSuccess) {
-                        ToastManager.show(context, "当前天气：${result.getOrNull()?.now?.text}")
-                    } else {
-                        ToastManager.show(context, "刷新失败，请检查网络连接")
-                    }
-                }
-            },
-            contentAlignment = Alignment.TopCenter
-        ) {
-            LazyColumn(
+        if (locations.isEmpty()) {
+            Column(
                 modifier = Modifier
-                    .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+                    .fillMaxSize()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (showTips) {
-                    item {
-                        TransparentCard(
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "提示",
-                                style = MaterialTheme.typography.titleLarge
-                            )
+                Text(
+                    text = "暂无位置数据",
+                    style = MaterialTheme.typography.headlineMedium,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+                Text(
+                    text = "请添加位置以查看天气信息",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
+                Button(
+                    onClick = {
+                        navController.navigate(Screen.UserLocation.route) {
+                            launchSingleTop = true
+                        }
+                    }
+                ) {
+                    Text("添加位置")
+                }
+            }
+        } else {
+            val currentLocation = locations[locationIndex.coerceIn(0, (locations.size - 1))]
+            PullToRefreshBox(
+                isRefreshing = isRefreshing,
+                onRefresh = {
+                    isRefreshing = true
+                    viewModel.getCurrentWeather(
+                        currentLocation.latitude,
+                        currentLocation.longitude
+                    ) { response ->
+                        isRefreshing = false
+                        viewModel.updateWeatherOfLocation(locationIndex, response)
+                        ToastManager.show(context, "刷新成功")
+                    }
+                },
+                contentAlignment = Alignment.TopCenter
+            ) {
+                val currentPage = viewModel.index.collectAsState()
+                val pagerState = rememberPagerState(
+                    initialPage = 0, // TODO 改为持久化
+                    pageCount = { locations.size }
+                )
+                LaunchedEffect(pagerState) {
+                    snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+                        if (page != currentPage.value && pagerState.isScrollInProgress) {
+                            viewModel.updateIndex(page)
                         }
                     }
                 }
-                item {
-                    TransparentCard(
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = "24小时天气",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                LaunchedEffect(currentPage.value) {
+                    if (currentPage.value != pagerState.currentPage) {
+                        pagerState.scrollToPage(currentPage.value)
                     }
                 }
-                item {
-                    TransparentCard(
-                        modifier = Modifier.fillMaxWidth()
+                HorizontalPager(
+                    state = pagerState
+                ) {
+                    val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = Padding.AREA_INNER),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
                     ) {
-                        Text(
-                            text = "7天天气",
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        item {
+                            Column(
+                                modifier = Modifier.padding(Padding.AREA_INNER),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    "${nowWeather?.temp}°",
+                                    fontSize = 64.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    "${nowWeather?.text}",
+                                    fontSize = 18.sp
+                                )
+                            }
+                        }
+                        if (showTips) {
+                            item {
+                                RoundedCornerCard(content = {
+                                    Text(
+                                        text = "提示",
+                                        style = MaterialTheme.typography.titleLarge
+                                    )
+                                })
+                            }
+                        }
+                        item {
+                            RoundedCornerCard() {
+
+                            }
+                        }
+                        item {
+                            RoundedCornerCard(content = {
+                                Text(
+                                    text = "7天天气",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            })
+                        }
                     }
                 }
-                // LazyVerticalStaggeredGrid
             }
         }
     }

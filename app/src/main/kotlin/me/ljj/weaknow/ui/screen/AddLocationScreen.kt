@@ -3,6 +3,7 @@ package me.ljj.weaknow.ui.screen
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -20,12 +21,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.navigation.NavController
+import com.amap.api.location.AMapLocation
 import me.ljj.weaknow.core.constant.RecommendedCities
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.ui.component.GridItem
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
+import androidx.compose.runtime.collectAsState
+import me.ljj.weaknow.core.constant.City
 
 @Composable
 fun AddLocationScreen(
@@ -36,7 +41,7 @@ fun AddLocationScreen(
     Scaffold(
         topBar = {
             TopTitleBar(
-                containerColor = MaterialTheme.colorScheme.tertiary,
+                containerColor = MaterialTheme.colorScheme.background,
                 titleContentConstraintType = TitleContentConstraintType.START,
                 leftContent = {
                     IconButton(
@@ -49,13 +54,13 @@ fun AddLocationScreen(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                            contentDescription = "返回管理城市页"
+                            contentDescription = "返回管理所在地页"
                         )
                     }
                 },
                 titleContent = {
                     Text(
-                        text = "添加城市",
+                        text = "添加所在地",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -63,47 +68,100 @@ fun AddLocationScreen(
             )
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.tertiary)
-                .padding(innerPadding),
-            contentAlignment = Alignment.Center
+        AddLocationContent(context, viewModel, navController, innerPadding)
+    }
+}
+
+@Composable
+fun AddLocationContent(
+    context: Context,
+    viewModel: HomeViewModel,
+    navController: NavController,
+    innerPadding: PaddingValues = PaddingValues()
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .padding(innerPadding),
+        contentAlignment = Alignment.Center
+    ) {
+        val columnSize = 3
+        val existingLocations = viewModel.userLocationList.collectAsState().value
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columnSize),
+            modifier = Modifier.fillMaxSize()
         ) {
-            val columnSize = 3
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(columnSize),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                val itemsCount = 1 + RecommendedCities.cities.size
-                items(RecommendedCities.cities.size) { index ->
-                    val itemText = when (index) {
-                        0 -> "当前位置"
-                        else -> RecommendedCities.cities[index - 1].name
+            items(1 + RecommendedCities.cities.size) { index ->
+                val city = when (index) {
+                    0 -> City("当前位置", 0.0, 0.0)
+                    else -> RecommendedCities.cities[index - 1]
+                }
+                GridItem(
+                    text = city.name,
+                    index = index,
+                    columnSize = columnSize,
+                    enabled = when (index) {
+                        0 -> !existingLocations.any { it.isDefault }
+                        else -> !existingLocations.any { it.name == city.name + "市" }
                     }
-                    GridItem(
-                        text = itemText,
-                        index = index,
-                        columnSize = columnSize
-                    ) {
-                        when (index) {
-                            0 -> { viewModel.getLocation { result ->
-                                if (result.isSuccess) {
-                                    ToastManager.show(context, result.getOrNull()?.address.toString())
-                                } else {
-                                    ToastManager.show(
-                                        context,
-                                        result.exceptionOrNull()?.message.toString()
-                                    )
+                ) {
+                    when (index) {
+                        0 -> {
+                            viewModel.getLocation(
+                                onSuccess = { aMapLocation ->
+                                    saveSelectedLocation(context, viewModel, aMapLocation, true)
+                                    navController.navigate(Screen.UserLocation.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onFailure = { _ ->
+                                    ToastManager.show(context, "获取位置信息失败")
                                 }
-                            } }
-                            else -> {
-                                ToastManager.show(context, "点击了${itemText}")
-                            }
+                            )
+                        }
+                        else -> {
+                            val lat = city.latitude
+                            val lng = city.longitude
+                            viewModel.convertCoordinateToLocation(
+                                context, lat, lng,
+                                onSuccess = { aMapLocation ->
+                                    saveSelectedLocation(context, viewModel, aMapLocation, false)
+                                    navController.navigate(Screen.UserLocation.route) {
+                                        launchSingleTop = true
+                                    }
+                                },
+                                onFailure = { _ ->
+                                    ToastManager.show(context, "获取位置信息失败")
+                                }
+                            )
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+private fun saveSelectedLocation(
+    context: Context,
+    viewModel: HomeViewModel,
+    location: AMapLocation,
+    isDefault: Boolean = false
+) {
+    val id = if (!location.district.isNullOrBlank()) location.adCode.toInt() else location.cityCode.toInt()
+    val name = if (!location.district.isNullOrBlank()) location.district else location.city
+    val location = LocationEntity(
+        id, name, isDefault,
+        location.latitude, location.longitude,
+        location.province, location.city, location.district
+    )
+    viewModel.saveLocation(location) { result ->
+        if (result) {
+            viewModel.updateUserLocationsWithWeather()
+            ToastManager.show(context, "位置保存成功")
+        } else {
+            ToastManager.show(context, "已有相同的所在地")
         }
     }
 }

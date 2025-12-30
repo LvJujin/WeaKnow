@@ -21,7 +21,8 @@ private val LightColorScheme = lightColorScheme(
     background = Color(0xFFFFFFFF),     // 纯白
     onBackground = Color(0xFF1C1B1F),   // 深灰黑
     surface = Color(0xFF747E89),        // 蚱蜢
-    onSurface = Color(0xFF1C1B1F)       // 深灰黑
+    onSurface = Color(0xFF1C1B1F),      // 深灰黑
+    error = Color(0xFFB3261E)           // 深红
 )
 
 private val DarkColorScheme = darkColorScheme(
@@ -34,7 +35,8 @@ private val DarkColorScheme = darkColorScheme(
     background = Color(0xFF121212),     // 深灰
     onBackground = Color(0xFFE3E2E6),   // 浅灰白
     surface = Color(0xFF535E6B),        // 墨色
-    onSurface = Color(0xFFE3E2E6)       // 浅灰白
+    onSurface = Color(0xFFE3E2E6),      // 浅灰白
+    error = Color(0xFFB3261E)           // 深红
 )
 
 @Composable

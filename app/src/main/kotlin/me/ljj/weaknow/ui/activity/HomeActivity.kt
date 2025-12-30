@@ -17,7 +17,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.data.local.database.AppDatabase
 import me.ljj.weaknow.data.repository.AMapRepository
+import me.ljj.weaknow.data.repository.DatabaseRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
 import me.ljj.weaknow.ui.screen.Navigation
 import me.ljj.weaknow.ui.theme.WeaKnowTheme
@@ -84,7 +86,9 @@ class HomeActivity : ComponentActivity() {
     private fun initViewModel() {
         val qWeatherRepository = QWeatherRepository()
         val aMapRepository = AMapRepository(this)
-        val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository)
+        val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(this))
+        val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository, databaseRepository)
         viewModel = ViewModelProvider(this, factory)[HomeViewModel::class.java]
+        viewModel.updateUserLocationsWithWeather()
     }
 }

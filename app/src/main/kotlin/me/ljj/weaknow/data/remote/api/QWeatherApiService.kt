@@ -1,0 +1,28 @@
+package me.ljj.weaknow.data.remote.api
+
+import me.ljj.weaknow.domain.model.DailyWeatherResponse
+import me.ljj.weaknow.domain.model.NowWeatherResponse
+import retrofit2.Response
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface QWeatherApiService {
+    @GET("/v7/weather/now")
+    suspend fun getNowWeather(
+        @Header("X-QW-Api-Key") apiKey: String,
+        @Header("X-Android-Package-Name") packageName: String,
+        @Header("X-Android-Cert") cert: String,
+        @Query("location") location: String
+    ): Response<NowWeatherResponse>
+
+    @GET("/v7/weather/{days}")
+    suspend fun getDailyWeather(
+        @Header("X-QW-Api-Key") apiKey: String,
+        @Header("X-Android-Package-Name") packageName: String,
+        @Header("X-Android-Cert") cert: String,
+        @Path("days") days: Int = 7,
+        @Query("location") location: String
+    ): Response<DailyWeatherResponse>
+}

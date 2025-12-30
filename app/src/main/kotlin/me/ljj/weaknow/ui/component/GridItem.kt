@@ -29,6 +29,7 @@ fun GridItem(
     text: String,
     index: Int = 0,
     columnSize: Int = 1,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val borderColor = MaterialTheme.colorScheme.onTertiary.copy(alpha = Alpha.BORDER)
@@ -37,7 +38,9 @@ fun GridItem(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .clickable(enabled = enabled) {
+                onClick()
+            }
             .drawBehind {
                 drawLine(
                     color = borderColor,
@@ -73,6 +76,11 @@ fun GridItem(
     ) {
         Text(
             text = text,
+            color = if (enabled) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onPrimary.copy(alpha = Alpha.WIDGET)
+            },
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,

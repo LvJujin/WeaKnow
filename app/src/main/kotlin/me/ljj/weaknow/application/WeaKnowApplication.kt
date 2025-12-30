@@ -21,7 +21,11 @@ class WeaKnowApplication : Application() {
     }
 
     private fun initAMap() {
-        AMapLocationClient.updatePrivacyShow(this,true,true)
-        AMapLocationClient.updatePrivacyAgree(this,true)
+        try {
+            AMapLocationClient.updatePrivacyShow(this,true,true)
+            AMapLocationClient.updatePrivacyAgree(this,true)
+        } catch (e: Exception) {
+            Log.e(TAG, "初始化高德地图SDK失败: ${e.message}")
+        }
     }
 }
