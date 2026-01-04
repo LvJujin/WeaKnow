@@ -3,7 +3,7 @@ package me.ljj.weaknow.data.local.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "locations")
+@Entity(tableName = "location")
 data class LocationEntity(
     @PrimaryKey val id: Int,
     val name: String,

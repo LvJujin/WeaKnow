@@ -22,7 +22,7 @@ import me.ljj.weaknow.core.constant.Size
 @Composable
 fun RoundedCornerCard(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surface.copy(Alpha.CARD),
+    color: Color = MaterialTheme.colorScheme.primary.copy(Alpha.CARD),
     onClick: () -> Unit = {},
     content: @Composable () -> Unit
 ) {

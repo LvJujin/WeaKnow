@@ -4,14 +4,24 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import me.ljj.weaknow.data.local.dao.DailyDao
+import me.ljj.weaknow.data.local.dao.HourlyDao
 import me.ljj.weaknow.data.local.dao.LocationDao
+import me.ljj.weaknow.data.local.dao.NowDao
+import me.ljj.weaknow.data.local.entity.DailyConverters
+import me.ljj.weaknow.data.local.entity.DailyEntity
+import me.ljj.weaknow.data.local.entity.HourlyConverters
+import me.ljj.weaknow.data.local.entity.HourlyEntity
 import me.ljj.weaknow.data.local.entity.LocationEntity
+import me.ljj.weaknow.data.local.entity.NowEntity
 
 @Database(
-    entities = [LocationEntity::class],
-    version = 1,
+    entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class],
+    version = 2,
     exportSchema = false
 )
+@TypeConverters(HourlyConverters::class, DailyConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
@@ -22,7 +32,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "weaknow"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }
@@ -30,4 +42,7 @@ abstract class AppDatabase : RoomDatabase() {
     }
 
     abstract fun locationDao(): LocationDao
+    abstract fun nowDao(): NowDao
+    abstract fun hourlyDao(): HourlyDao
+    abstract fun dailyDao(): DailyDao
 }

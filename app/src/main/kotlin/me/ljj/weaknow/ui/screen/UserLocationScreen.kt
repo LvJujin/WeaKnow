@@ -141,19 +141,20 @@ fun UserLocationContent(
             .padding(horizontal = Padding.AREA_INNER),
         contentAlignment = Alignment.Center
     ) {
-        val updating = viewModel.updating.collectAsState().value
+//        val updating = viewModel.updating.collectAsState().value
         val userLocationList by viewModel.userLocationList.collectAsState()
-        if (updating) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.secondary,
-                    strokeWidth = 6.dp
-                )
-            }
-        } else if (userLocationList.isEmpty()) {
+//        if (updating) {
+//            Box(
+//                modifier = Modifier.fillMaxSize(),
+//                contentAlignment = Alignment.Center
+//            ) {
+//                CircularProgressIndicator(
+//                    color = MaterialTheme.colorScheme.secondary,
+//                    strokeWidth = 6.dp
+//                )
+//            }
+//        } else
+        if (userLocationList.isEmpty()) {
             Text(
                 text = "暂无所在地",
                 style = MaterialTheme.typography.titleLarge
@@ -189,7 +190,7 @@ fun UserLocationContent(
                                     onClick = {
                                         viewModel.deleteLocation(userLocation.id) { result ->
                                             if (result){
-                                                viewModel.updateUserLocationsWithWeather()
+                                                viewModel.updateAll()
                                                 ToastManager.show(context, "删除成功")
                                             } else {
                                                 ToastManager.show(context, "删除失败")

@@ -89,6 +89,9 @@ class HomeActivity : ComponentActivity() {
         val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(this))
         val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository, databaseRepository)
         viewModel = ViewModelProvider(this, factory)[HomeViewModel::class.java]
-        viewModel.updateUserLocationsWithWeather()
+        viewModel.updateAll()
+        viewModel.syncWeatherForAll {
+            viewModel.updateAll()
+        }
     }
 }

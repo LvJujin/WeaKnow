@@ -14,6 +14,7 @@ object Padding {
     val CARD_INNER = 8.dp
     val CARD_BETWEEN = 12.dp
     val LOCATION_CARD_INNER = 18.dp
+    val WIDGET_BETWEEN = 8.dp
 }
 
 object Size {

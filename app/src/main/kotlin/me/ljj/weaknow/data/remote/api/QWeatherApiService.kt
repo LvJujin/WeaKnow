@@ -1,6 +1,7 @@
 package me.ljj.weaknow.data.remote.api
 
 import me.ljj.weaknow.domain.model.DailyWeatherResponse
+import me.ljj.weaknow.domain.model.HourlyWeatherResponse
 import me.ljj.weaknow.domain.model.NowWeatherResponse
 import retrofit2.Response
 import retrofit2.http.GET
@@ -22,7 +23,16 @@ interface QWeatherApiService {
         @Header("X-QW-Api-Key") apiKey: String,
         @Header("X-Android-Package-Name") packageName: String,
         @Header("X-Android-Cert") cert: String,
-        @Path("days") days: Int = 7,
+        @Path("days") days: String = "7d",
         @Query("location") location: String
     ): Response<DailyWeatherResponse>
+
+    @GET("/v7/weather/{hours}")
+    suspend fun getHourlyWeather(
+        @Header("X-QW-Api-Key") apiKey: String,
+        @Header("X-Android-Package-Name") packageName: String,
+        @Header("X-Android-Cert") cert: String,
+        @Path("hours") hours: String = "24h",
+        @Query("location") location: String
+    ): Response<HourlyWeatherResponse>
 }

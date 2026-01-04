@@ -124,17 +124,15 @@ fun AddLocationContent(
                             val lat = city.latitude
                             val lng = city.longitude
                             viewModel.convertCoordinateToLocation(
-                                context, lat, lng,
-                                onSuccess = { aMapLocation ->
+                                lat, lng, onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
                                     navController.navigate(Screen.UserLocation.route) {
                                         launchSingleTop = true
                                     }
-                                },
-                                onFailure = { _ ->
-                                    ToastManager.show(context, "获取位置信息失败")
                                 }
-                            )
+                            ) { _ ->
+                                ToastManager.show(context, "获取位置信息失败")
+                            }
                         }
                     }
                 }
@@ -151,14 +149,13 @@ private fun saveSelectedLocation(
 ) {
     val id = if (!location.district.isNullOrBlank()) location.adCode.toInt() else location.cityCode.toInt()
     val name = if (!location.district.isNullOrBlank()) location.district else location.city
-    val location = LocationEntity(
+    val entity = LocationEntity(
         id, name, isDefault,
         location.latitude, location.longitude,
         location.province, location.city, location.district
     )
-    viewModel.saveLocation(location) { result ->
+    viewModel.saveLocation(entity) { result ->
         if (result) {
-            viewModel.updateUserLocationsWithWeather()
             ToastManager.show(context, "位置保存成功")
         } else {
             ToastManager.show(context, "已有相同的所在地")

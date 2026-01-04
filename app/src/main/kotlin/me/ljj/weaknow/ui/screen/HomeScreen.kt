@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Circle
@@ -45,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -61,10 +65,16 @@ import kotlinx.coroutines.flow.collectLatest
 import me.ljj.weaknow.R
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
+import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
+import java.text.SimpleDateFormat
+import java.time.LocalTime
+import java.util.Calendar
+import java.util.Locale
 
 enum class Screen(val route: String) {
     Home("home"),
@@ -310,18 +320,15 @@ fun HomeContent(
                 }
             }
         } else {
-            val currentLocation = locations[locationIndex.coerceIn(0, (locations.size - 1))]
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
                 onRefresh = {
                     isRefreshing = true
-                    viewModel.getCurrentWeather(
-                        currentLocation.latitude,
-                        currentLocation.longitude
-                    ) { response ->
-                        isRefreshing = false
-                        viewModel.updateWeatherOfLocation(locationIndex, response)
-                        ToastManager.show(context, "刷新成功")
+                    viewModel.syncWeatherForAll {
+                        viewModel.updateAll {
+                            isRefreshing = false
+                            ToastManager.show(context, "刷新成功")
+                        }
                     }
                 },
                 contentAlignment = Alignment.TopCenter
@@ -347,6 +354,8 @@ fun HomeContent(
                     state = pagerState
                 ) {
                     val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+                    val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+                    val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
@@ -365,6 +374,10 @@ fun HomeContent(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
+                                    "最高${dailyWeathers?.get(0)?.tempMax}° 最低${dailyWeathers?.get(0)?.tempMin}°",
+                                    fontSize = 18.sp
+                                )
+                                Text(
                                     "${nowWeather?.text}",
                                     fontSize = 18.sp
                                 )
@@ -372,30 +385,161 @@ fun HomeContent(
                         }
                         if (showTips) {
                             item {
-                                RoundedCornerCard(content = {
+                                RoundedCornerCard {
                                     Text(
                                         text = "提示",
                                         style = MaterialTheme.typography.titleLarge
                                     )
-                                })
+                                }
                             }
                         }
                         item {
-                            RoundedCornerCard() {
-
+                            RoundedCornerCard {
+                                LazyRow(
+                                    modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+                                ) {
+                                    items(hourlyWeathers?.size ?: 0) { index ->
+                                        val hourlyWeather = hourlyWeathers?.get(index)
+                                        Column(
+                                            modifier = Modifier.width(64.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                                        ) {
+                                            Text(
+                                                parseHour(hourlyWeather?.fxTime),
+                                                style = MaterialTheme.typography.titleSmall
+                                            )
+                                            QWeatherIcon(hourlyWeather?.icon ?: "qweather")
+                                            Text(
+                                                "${hourlyWeather?.temp ?: "--"}°",
+                                                style = MaterialTheme.typography.bodyMedium
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         item {
-                            RoundedCornerCard(content = {
-                                Text(
-                                    text = "7天天气",
-                                    style = MaterialTheme.typography.titleLarge
-                                )
-                            })
+                            RoundedCornerCard {
+                                Column {
+                                    Text(
+                                        "近日天气",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    LazyRow(
+                                        modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+                                    ) {
+                                        items(dailyWeathers?.size ?: 0) { index ->
+                                            val dailyWeather = dailyWeathers?.get(index)
+                                            Column(
+                                                modifier = Modifier.width(72.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                                            ) {
+                                                val dateStr = dailyWeather?.fxDate
+                                                val isDay = parseIsDay(dailyWeather?.sunrise, dailyWeather?.sunset)
+                                                Text(
+                                                    parseWeekDay(dateStr),
+                                                    style = MaterialTheme.typography.titleMedium
+                                                )
+                                                Text(
+                                                    parseMonthDay(dateStr),
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                                Text(
+                                                    if (isDay) {
+                                                        dailyWeather?.textDay ?: ""
+                                                    } else {
+                                                        dailyWeather?.textNight ?: ""
+                                                    },
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                                QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather") // TODO 持久化：设置 -> 是否fill
+                                                Text("${dailyWeather?.tempMax}°", style = MaterialTheme.typography.bodyMedium)
+                                                Text("${dailyWeather?.tempMin}°", style = MaterialTheme.typography.bodyMedium)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+fun parseHour(timeStr: String?): String {
+    return if (timeStr != null) {
+        try {
+            val startIndex = timeStr.indexOf("T") + 1
+            if (startIndex > 0 && timeStr.length >= startIndex + 2) {
+                val hourStr = timeStr.substring(startIndex, startIndex + 2)
+                val hour = hourStr.toIntOrNull()
+                if (hour != null) {
+                    "${hour}时"
+                } else {
+                    ""
+                }
+            } else {
+                ""
+            }
+        } catch (_: Exception) {
+            ""
+        }
+    } else {
+        ""
+    }
+}
+
+
+fun parseIsDay(sunrise: String?, sunset: String?): Boolean {
+    val currentTime = LocalTime.now()
+    return if (sunrise != null && sunset != null) {
+        try {
+            val sunriseTime = LocalTime.parse(sunrise)
+            val sunsetTime = LocalTime.parse(sunset)
+            currentTime.isAfter(sunriseTime) && currentTime.isBefore(sunsetTime)
+        } catch (_: Exception) {
+            // 如果解析失败，使用默认时间
+            currentTime.isAfter(LocalTime.parse("06:00")) && currentTime.isBefore(LocalTime.parse("18:00"))
+        }
+    } else {
+        currentTime.isAfter(LocalTime.parse("06:00")) && currentTime.isBefore(LocalTime.parse("18:00"))
+    }
+}
+
+fun parseMonthDay(dateStr: String?): String {
+    val dateParts = dateStr?.split("-")
+    return if (dateParts != null && dateParts.size == 3) {
+        val month = dateParts[1].toIntOrNull()?.toString() ?: dateParts[1]
+        val day = dateParts[2].toIntOrNull()?.toString() ?: dateParts[2]
+        "${month}月${day}日"
+    } else { "" }
+}
+
+fun parseWeekDay(dateStr: String?): String {
+    return try {
+        if (dateStr == null || dateStr.split("-").size != 3) return ""
+        val format = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+        val date = format.parse(dateStr)
+        val calendar = Calendar.getInstance()
+        if (date != null) {
+            calendar.time = date
+        } else return ""
+        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
+        when (dayOfWeek) {
+            Calendar.SUNDAY -> "周日"
+            Calendar.MONDAY -> "周一"
+            Calendar.TUESDAY -> "周二"
+            Calendar.WEDNESDAY -> "周三"
+            Calendar.THURSDAY -> "周四"
+            Calendar.FRIDAY -> "周五"
+            Calendar.SATURDAY -> "周六"
+            else -> ""
+        }
+    } catch (_: Exception) {
+        ""
     }
 }

@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         applicationId = "me.ljj.weaknow"
-        minSdk = 24
+        minSdk = 26
         //noinspection OldTargetApi
         targetSdk = 35
         versionCode = 1
@@ -95,6 +95,8 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
     implementation(libs.logging.interceptor)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.svg)
     implementation(libs.xdmap.location.search)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)

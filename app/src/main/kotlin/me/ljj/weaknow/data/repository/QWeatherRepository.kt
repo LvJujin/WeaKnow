@@ -1,9 +1,8 @@
 package me.ljj.weaknow.data.repository
 
-import android.util.Log
-import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
 import me.ljj.weaknow.data.remote.client.QWeatherApiClient
 import me.ljj.weaknow.domain.model.DailyWeatherResponse
+import me.ljj.weaknow.domain.model.HourlyWeatherResponse
 import me.ljj.weaknow.domain.model.NowWeatherResponse
 
 class QWeatherRepository() {
@@ -24,7 +23,6 @@ class QWeatherRepository() {
                 CERT_SHA1,
                 location
             )
-            Log.d(TAG, "getNowWeather: \n" + "天气：${response.body()?.now?.text}")
             if (response.isSuccessful) {
                 response.body()?.let { nowWeatherResponse ->
                     Result.success(nowWeatherResponse)
@@ -44,13 +42,34 @@ class QWeatherRepository() {
                 QWEATHER_API_KEY,
                 PACKAGE_NAME,
                 CERT_SHA1,
-                days,
+                "${days}d",
                 location
             )
-            Log.d(TAG, "getDailyWeather: \n" + "天气：${response.body()?.daily?.firstOrNull()?.textDay}")
             if (response.isSuccessful) {
                 response.body()?.let { dailyWeatherResponse ->
                     Result.success(dailyWeatherResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getHourlyWeather(hours: Int, latitude: Double, longitude: Double): Result<HourlyWeatherResponse> {
+        return try {
+            val location = "$longitude,$latitude"
+            val response = apiService.getHourlyWeather(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                "${hours}h",
+                location
+            )
+            if (response.isSuccessful) {
+                response.body()?.let { hourlyWeatherResponse ->
+                    Result.success(hourlyWeatherResponse)
                 } ?: Result.failure(Exception("空白的响应"))
             } else {
                 Result.failure(Exception("API错误: ${response.code()}"))

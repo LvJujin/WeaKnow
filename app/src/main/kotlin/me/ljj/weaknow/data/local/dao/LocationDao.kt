@@ -10,12 +10,12 @@ interface LocationDao {
     @Insert
     suspend fun insertLocation(location: LocationEntity): Long
 
-    @Query("DELETE FROM locations WHERE id = :id")
+    @Query("DELETE FROM location WHERE id = :id")
     suspend fun deleteLocationById(id: Int): Int
 
-    @Query("SELECT * FROM locations")
-    suspend fun getLocations(): List<LocationEntity>
+    @Query("SELECT * FROM location")
+    suspend fun getLocations(): List<LocationEntity>?
 
-    @Query("SELECT * FROM locations WHERE id = :id")
-    suspend fun getLocationById(id: Int): LocationEntity
+    @Query("SELECT * FROM location WHERE id = :id")
+    suspend fun getLocationById(id: Int): LocationEntity?
 }

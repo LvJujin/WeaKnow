@@ -1,6 +1,5 @@
 package me.ljj.weaknow.viewmodel
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,12 +9,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
+import me.ljj.weaknow.data.local.entity.DailyEntity
+import me.ljj.weaknow.data.local.entity.HourlyEntity
 import me.ljj.weaknow.data.local.entity.LocationEntity
+import me.ljj.weaknow.data.local.entity.NowEntity
 import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.DatabaseRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
+import me.ljj.weaknow.domain.model.Daily
+import me.ljj.weaknow.domain.model.Hourly
 import me.ljj.weaknow.domain.model.Now
-import me.ljj.weaknow.domain.model.NowWeatherResponse
 import me.ljj.weaknow.domain.model.UserLocation
 
 class HomeViewModel(
@@ -31,22 +34,26 @@ class HomeViewModel(
     val userLocationList: StateFlow<List<UserLocation>> = _userLocationList
     private val _nowWeathers = MutableStateFlow<Map<Int, Now>>(emptyMap())
     val nowWeathers: StateFlow<Map<Int, Now>> = _nowWeathers
+    private val _dailyWeathers = MutableStateFlow<Map<Int, List<Daily>>>(emptyMap())
+    val dailyWeathers: StateFlow<Map<Int, List<Daily>>> = _dailyWeathers
+    private val _hourlyWeathers = MutableStateFlow<Map<Int, List<Hourly>>>(emptyMap())
+    val hourlyWeathers: StateFlow<Map<Int, List<Hourly>>> = _hourlyWeathers
 
+    /* 页面方法 */
     fun updateIndex(index: Int) {
         _index.value = index
         Log.d(TAG, "当前索引：${_index.value}")
     }
 
-    /**
-     * 更新用户位置列表并获取所有位置的天气数据
-     */
-    fun updateUserLocationsWithWeather() {
+    /* 本地方法 */
+    fun updateAll(
+        onComplete: () -> Unit = {}
+    ) {
         viewModelScope.launch {
-            _updating.value = true
+            Log.d(TAG, "执行全量更新")
             try {
-                // 获取数据库中的位置数据
                 val locations = databaseRepository.locationDao().getLocations()
-                val userLocationList = locations.map {
+                val userLocationList = locations?.map {
                     UserLocation(
                         it.id,
                         it.name,
@@ -58,97 +65,39 @@ class HomeViewModel(
                         it.district
                     )
                 }
-                val newWeatherMap = mutableMapOf<Int, Now>()
-                userLocationList.forEachIndexed { index, location ->
+                val newNowMap = mutableMapOf<Int, Now>()
+                val newHourlyMap = mutableMapOf<Int, List<Hourly>>()
+                val newDailyMap = mutableMapOf<Int, List<Daily>>()
+                userLocationList?.forEachIndexed { index, location ->
                     try {
-                        val result = qWeatherRepository.getNowWeather(location.latitude, location.longitude)
-                        if (result.isSuccess && result.getOrNull()?.code?.toInt() == 200) {
-                            result.getOrNull()?.let { response ->
-                                newWeatherMap[index] = response.now
-                            }
+                        val now = databaseRepository.nowDao().getNowByLocationId(location.id)?.now
+                        if (now != null) {
+                            newNowMap[index] = now
+                        }
+                        val hourly = databaseRepository.hourlyDao().getHourlyByLocationId(location.id)?.hourlies
+                        if (hourly != null) {
+                            newHourlyMap[index] = hourly
+                        }
+                        val daily = databaseRepository.dailyDao().getDailyByLocationId(location.id)?.dailies
+                        if (daily != null) {
+                            newDailyMap[index] = daily
                         }
                     } catch (e: Exception) {
                         Log.d(TAG, "获取位置 ${location.name} 天气失败: ${e.message}")
                     }
                 }
-                // 更新位置列表
-                _userLocationList.value = userLocationList
+                // 更新所在地列表
+                if (userLocationList != null) {
+                    _userLocationList.value = userLocationList
+                }
                 // 更新天气数据
-                _nowWeathers.value = newWeatherMap
+                _nowWeathers.value = newNowMap
+                _hourlyWeathers.value = newHourlyMap
+                _dailyWeathers.value = newDailyMap
             } catch (e: Exception) {
-                Log.d(TAG, "updateUserLocationsWithWeather失败: ${e.message}")
+                Log.d(TAG, "更新所在地及其天气失败: ${e.message}")
             } finally {
-                _updating.value = false
-            }
-        }
-    }
-
-    /**
-     * 更新暂存的所在地对应的天气
-     */
-    fun updateWeatherOfLocation(index: Int, response: NowWeatherResponse) {
-        viewModelScope.launch {
-            _nowWeathers.value.toMutableMap().apply {
-                this[index] = response.now
-                _nowWeathers.value = this
-            }
-        }
-    }
-
-    /**
-     * 获取某所在地的最新天气
-     * @param latitude 纬度
-     * @param longitude 经度
-     * @param onFailure 错误通知回调，返回错误信息
-     * @param onSuccess 成功通知回调，返回天气数据
-     */
-    fun getCurrentWeather(
-        latitude: Double, longitude: Double,
-        onFailure: (String) -> Unit = {},
-        onSuccess: (NowWeatherResponse) -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            val result = qWeatherRepository.getNowWeather(latitude, longitude)
-            if (result.isSuccess && result.getOrNull()?.code?.toInt() == 200) {
-                result.getOrNull()?.let { onSuccess.invoke(it) }
-            } else {
-                result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
-            }
-        }
-    }
-
-    /**
-     * 获取当前位置
-     * @param onSuccess 成功通知回调，返回定位信息
-     * @param onFailure 错误通知回调，返回错误信息
-     */
-    fun getLocation(
-        onSuccess: (AMapLocation) -> Unit = {},
-        onFailure: (String) -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            val result = aMapRepository.getLocation()
-            if (result.isSuccess && result.getOrNull()?.errorCode == 0) {
-                result.getOrNull()?.let { onSuccess.invoke(it) }
-            } else {
-                result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
-            }
-        }
-    }
-
-    fun convertCoordinateToLocation(
-        context: Context,
-        latitude: Double,
-        longitude: Double,
-        onSuccess: (AMapLocation) -> Unit = {},
-        onFailure: (String) -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            val result = aMapRepository.convertCoordinateToLocation(latitude, longitude)
-            if (result.isSuccess && result.getOrNull()?.errorCode == 0) {
-                result.getOrNull()?.let { onSuccess.invoke(it) }
-            } else {
-                result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
+                onComplete()
             }
         }
     }
@@ -159,9 +108,11 @@ class HomeViewModel(
     ) {
         viewModelScope.launch {
             try {
-                val id = databaseRepository.locationDao().insertLocation(location)
-                if (id > 0) {
-                    updateUserLocationsWithWeather()
+                val result = databaseRepository.locationDao().insertLocation(location)
+                if (result > 0) {
+                    syncWeatherForLocation(location.id) {
+                        updateAll()
+                    }
                     onComplete(true)
                 } else {
                     onComplete(false)
@@ -179,9 +130,13 @@ class HomeViewModel(
     ) {
         viewModelScope.launch {
             try {
-                val rowsAffected = databaseRepository.locationDao().deleteLocationById(id)
-                if (rowsAffected > 0) {
-                    updateUserLocationsWithWeather()
+                val result = databaseRepository.locationDao().deleteLocationById(id)
+                if (result > 0) {
+                    val nowAffected = databaseRepository.nowDao().deleteNowByLocationId(id)
+                    val hourlyAffected = databaseRepository.hourlyDao().deleteHourlyByLocationId(id)
+                    val dailyAffected = databaseRepository.dailyDao().deleteDailyByLocationId(id)
+                    Log.d(TAG, "deleteLocation: 实时天气$nowAffected，逐小时天气$hourlyAffected，每日天气$dailyAffected")
+                    updateAll()
                     onComplete(true)
                 } else {
                     onComplete(false)
@@ -193,6 +148,159 @@ class HomeViewModel(
         }
     }
 
+    /* 远程方法 */
+    /**
+     * 获取当前所在的位置信息
+     * @param onSuccess 成功通知回调，返回定位信息
+     * @param onFailure 错误通知回调，返回错误信息
+     */
+    fun getLocation(
+        onSuccess: (AMapLocation) -> Unit = {},
+        onFailure: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val result = aMapRepository.getLocation()
+            if (result.isSuccess && result.getOrNull()?.errorCode == 0) {
+                result.getOrNull()?.let { onSuccess.invoke(it) }
+            } else {
+                result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
+            }
+        }
+    }
+
+    /**
+     * 获取某坐标的位置信息
+     * @param latitude 纬度
+     * @param longitude 经度
+     * @param onSuccess 错误通知回调，返回位置信息
+     * @param onFailure 错误通知回调，返回错误信息
+     */
+    fun convertCoordinateToLocation(
+        latitude: Double,
+        longitude: Double,
+        onSuccess: (AMapLocation) -> Unit = {},
+        onFailure: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val result = aMapRepository.convertCoordinateToLocation(latitude, longitude)
+            if (result.isSuccess && result.getOrNull()?.errorCode == 0) {
+                result.getOrNull()?.let { onSuccess.invoke(it) }
+            } else {
+                result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
+            }
+        }
+    }
+
+    fun syncWeatherForAll(
+        onComplete: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            Log.d(TAG, "执行全量天气同步")
+            val locations = databaseRepository.locationDao().getLocations()
+            locations?.forEach {
+                syncWeatherForLocation(it.id)
+            }
+            onComplete.invoke()
+        }
+    }
+
+    fun syncWeatherForLocation(
+        locationId: Int,
+        onComplete: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            syncNowForLocation(locationId)
+            syncHourlyForLocation(locationId)
+            syncDailyForLocation(locationId)
+            onComplete()
+        }
+    }
+
+    private suspend fun syncNowForLocation(
+        locationId: Int,
+        onComplete: (now: Now) -> Unit = {}
+    ) {
+        val location = databaseRepository.locationDao().getLocationById(locationId)
+        if (location != null) {
+            try {
+                val nowResponse = qWeatherRepository.getNowWeather(location.latitude, location.longitude)
+                if (nowResponse.isSuccess && nowResponse.getOrNull()?.code?.toInt() == 200) {
+                    val now = nowResponse.getOrNull()?.now!!
+                    val nowResult = databaseRepository.nowDao().insertNow(NowEntity(
+                        locationId, now
+                    ))
+                    if (nowResult <= 0){
+                        Log.w(TAG, "同步${location.name}的实时天气失败：插入数据库失败")
+                    }
+                    onComplete(now)
+                } else {
+                    Log.w(TAG, "同步${location.name}的实时天气失败：响应状态${nowResponse.isSuccess}，错误码${nowResponse.getOrNull()?.code}")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "同步${location.name}的实时天气失败：${e.message}")
+            }
+        } else {
+            Log.e(TAG, "syncNowForLocation: 位置不存在")
+        }
+    }
+
+    private suspend fun syncHourlyForLocation(
+        locationId: Int,
+        onComplete: (List<Hourly>) -> Unit = {}
+    ) {
+        val location = databaseRepository.locationDao().getLocationById(locationId)
+        if (location != null) {
+            try {
+                val hourlyResponse = qWeatherRepository.getHourlyWeather(24, location.latitude, location.longitude)
+                if (hourlyResponse.isSuccess && hourlyResponse.getOrNull()?.code?.toInt() == 200) {
+                    val hourly = hourlyResponse.getOrNull()?.hourly!!
+                    val hourlyResult = databaseRepository.hourlyDao().insertHourly(HourlyEntity(
+                        locationId,
+                        hourly
+                    ))
+                    if (hourlyResult <= 0) {
+                        Log.w(TAG, "同步${location.name}的逐小时天气失败：插入数据库失败")
+                    }
+                    onComplete(hourly)
+                } else {
+                    Log.w(TAG, "同步${location.name}的逐小时天气失败：响应状态${hourlyResponse.isSuccess}，错误码${hourlyResponse.getOrNull()?.code}")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "同步${location.name}的逐小时天气失败：${e.message}")
+            }
+        } else {
+            Log.e(TAG, "syncHourlyForLocation: 位置不存在")
+        }
+    }
+
+    private suspend fun syncDailyForLocation(
+        locationId: Int,
+        onComplete: (List<Daily>) -> Unit = {}
+    ) {
+        val location = databaseRepository.locationDao().getLocationById(locationId)
+        if (location != null) {
+            try {
+                val dailyResponse = qWeatherRepository.getDailyWeather(7, location.latitude, location.longitude)
+                if (dailyResponse.isSuccess && dailyResponse.getOrNull()?.code?.toInt() == 200) {
+                    val daily = dailyResponse.getOrNull()?.daily!!
+                    val dailyResult = databaseRepository.dailyDao().insertDaily(DailyEntity(
+                        locationId,
+                        daily
+                    ))
+                    if (dailyResult <= 0) {
+                        Log.w(TAG, "同步${location.name}的每日天气失败：插入数据库失败")
+                    }
+                    onComplete(daily)
+                } else {
+                    Log.w(TAG, "同步${location.name}的每日天气失败：响应状态${dailyResponse.isSuccess}，错误码${dailyResponse.getOrNull()?.code}")
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "同步${location.name}的每日天气失败：${e.message}")
+            }
+        } else {
+            Log.e(TAG, "syncDailyForLocation: 位置不存在")
+        }
+    }
 }
 
 class HomeViewModelFactory(
