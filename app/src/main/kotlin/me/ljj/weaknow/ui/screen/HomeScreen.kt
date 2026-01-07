@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,20 +67,21 @@ import me.ljj.weaknow.R
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
+import me.ljj.weaknow.core.util.ResponseParser.parseHour
+import me.ljj.weaknow.core.util.ResponseParser.parseIsDay
+import me.ljj.weaknow.core.util.ResponseParser.parseMonthDay
+import me.ljj.weaknow.core.util.ResponseParser.parseWeekDay
 import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
-import java.text.SimpleDateFormat
-import java.time.LocalTime
-import java.util.Calendar
-import java.util.Locale
 
 enum class Screen(val route: String) {
     Home("home"),
     UserLocation("userLocation"),
-    AddLocation("addLocation")
+    AddLocation("addLocation"),
+    Setting("setting")
 }
 
 enum class WallPaperType {
@@ -101,13 +103,13 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { fullWidth -> -fullWidth },
-                    animationSpec = tween(240)
+                    animationSpec = tween(300)
                 )
             },
             exitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> -fullWidth },
-                    animationSpec = tween(240)
+                    animationSpec = tween(300)
                 )
             }
         ) {
@@ -118,17 +120,34 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { fullWidth -> 2 * fullWidth },
-                    animationSpec = tween(240)
+                    animationSpec = tween(300)
                 )
             },
             exitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> -2 * fullWidth },
-                    animationSpec = tween(240)
+                    animationSpec = tween(300)
                 )
             }
         ) {
             AddLocationScreen(context, viewModel, navController)
+        }
+        composable(
+            Screen.Setting.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = tween(300)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = tween(300)
+                )
+            }
+        ) {
+            SettingScreen(context, viewModel, navController)
         }
     }
 }
@@ -161,9 +180,10 @@ fun HomeScreen(
                     }
                 },
                 titleContent = {
+                    val updating by viewModel.updating.collectAsState()
                     val locations by viewModel.userLocationList.collectAsState()
                     val locationIndex by viewModel.index.collectAsState()
-                    if (locations.isEmpty()) {
+                    if (locations.isEmpty() || updating) {
                         Text("")
                     } else {
                         Column(
@@ -211,12 +231,16 @@ fun HomeScreen(
                         }
                         DropdownMenu(
                             expanded = expanded,
-                            onDismissRequest = { expanded = false }
+                            onDismissRequest = { expanded = false },
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(Alpha.WIDGET))
                         ) {
                             DropdownMenuItem(
                                 text = { Text("设置") },
                                 onClick = {
                                     expanded = false
+                                    navController.navigate(Screen.Setting.route) {
+                                        launchSingleTop = true
+                                    }
                                 }
                             )
                             DropdownMenuItem(
@@ -282,6 +306,7 @@ fun HomeContent(
     navController: NavController,
     innerPadding: PaddingValues = PaddingValues()
 ) {
+    val updating by viewModel.updating.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
     var showTips by remember { mutableStateOf(true) }
     val locations by viewModel.userLocationList.collectAsState()
@@ -291,7 +316,17 @@ fun HomeContent(
             .fillMaxSize()
             .padding(innerPadding)
     ) {
-        if (locations.isEmpty()) {
+        if (updating) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(
+                    color = MaterialTheme.colorScheme.secondary,
+                    strokeWidth = 6.dp
+                )
+            }
+        } else if (locations.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -333,15 +368,18 @@ fun HomeContent(
                 },
                 contentAlignment = Alignment.TopCenter
             ) {
+                val safeInitialPage = if (locations.isNotEmpty()) {
+                    locationIndex.coerceIn(0, locations.size - 1)
+                } else { 0 }
                 val currentPage = viewModel.index.collectAsState()
                 val pagerState = rememberPagerState(
-                    initialPage = 0, // TODO 改为持久化
+                    initialPage = safeInitialPage,
                     pageCount = { locations.size }
                 )
                 LaunchedEffect(pagerState) {
                     snapshotFlow { pagerState.currentPage }.collectLatest { page ->
                         if (page != currentPage.value && pagerState.isScrollInProgress) {
-                            viewModel.updateIndex(page)
+                            viewModel.changeIndex(page)
                         }
                     }
                 }
@@ -454,7 +492,8 @@ fun HomeContent(
                                                     },
                                                     style = MaterialTheme.typography.bodySmall
                                                 )
-                                                QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather") // TODO 持久化：设置 -> 是否fill
+                                                val weatherIconType by viewModel.weatherIconType.collectAsState()
+                                                QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather", weatherIconType)
                                                 Text("${dailyWeather?.tempMax}°", style = MaterialTheme.typography.bodyMedium)
                                                 Text("${dailyWeather?.tempMin}°", style = MaterialTheme.typography.bodyMedium)
                                             }
@@ -467,79 +506,5 @@ fun HomeContent(
                 }
             }
         }
-    }
-}
-
-fun parseHour(timeStr: String?): String {
-    return if (timeStr != null) {
-        try {
-            val startIndex = timeStr.indexOf("T") + 1
-            if (startIndex > 0 && timeStr.length >= startIndex + 2) {
-                val hourStr = timeStr.substring(startIndex, startIndex + 2)
-                val hour = hourStr.toIntOrNull()
-                if (hour != null) {
-                    "${hour}时"
-                } else {
-                    ""
-                }
-            } else {
-                ""
-            }
-        } catch (_: Exception) {
-            ""
-        }
-    } else {
-        ""
-    }
-}
-
-
-fun parseIsDay(sunrise: String?, sunset: String?): Boolean {
-    val currentTime = LocalTime.now()
-    return if (sunrise != null && sunset != null) {
-        try {
-            val sunriseTime = LocalTime.parse(sunrise)
-            val sunsetTime = LocalTime.parse(sunset)
-            currentTime.isAfter(sunriseTime) && currentTime.isBefore(sunsetTime)
-        } catch (_: Exception) {
-            // 如果解析失败，使用默认时间
-            currentTime.isAfter(LocalTime.parse("06:00")) && currentTime.isBefore(LocalTime.parse("18:00"))
-        }
-    } else {
-        currentTime.isAfter(LocalTime.parse("06:00")) && currentTime.isBefore(LocalTime.parse("18:00"))
-    }
-}
-
-fun parseMonthDay(dateStr: String?): String {
-    val dateParts = dateStr?.split("-")
-    return if (dateParts != null && dateParts.size == 3) {
-        val month = dateParts[1].toIntOrNull()?.toString() ?: dateParts[1]
-        val day = dateParts[2].toIntOrNull()?.toString() ?: dateParts[2]
-        "${month}月${day}日"
-    } else { "" }
-}
-
-fun parseWeekDay(dateStr: String?): String {
-    return try {
-        if (dateStr == null || dateStr.split("-").size != 3) return ""
-        val format = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-        val date = format.parse(dateStr)
-        val calendar = Calendar.getInstance()
-        if (date != null) {
-            calendar.time = date
-        } else return ""
-        val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK)
-        when (dayOfWeek) {
-            Calendar.SUNDAY -> "周日"
-            Calendar.MONDAY -> "周一"
-            Calendar.TUESDAY -> "周二"
-            Calendar.WEDNESDAY -> "周三"
-            Calendar.THURSDAY -> "周四"
-            Calendar.FRIDAY -> "周五"
-            Calendar.SATURDAY -> "周六"
-            else -> ""
-        }
-    } catch (_: Exception) {
-        ""
     }
 }

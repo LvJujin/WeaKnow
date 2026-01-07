@@ -20,8 +20,9 @@ private val LightColorScheme = lightColorScheme(
     onTertiary = Color(0xFF00381E),     // 深绿黑，适合在薄荷绿上显示
     background = Color(0xFFFFFFFF),     // 纯白
     onBackground = Color(0xFF1C1B1F),   // 深灰黑
-    surface = Color(0xFF747E89),        // 蚱蜢
+    surface = Color(0xFFEDF0F3),        // 浅灰蓝
     onSurface = Color(0xFF1C1B1F),      // 深灰黑
+    outline = Color(0xFF919191),        // 深灰黑
     error = Color(0xFFB3261E)           // 深红
 )
 
@@ -36,6 +37,7 @@ private val DarkColorScheme = darkColorScheme(
     onBackground = Color(0xFFE3E2E6),   // 浅灰白
     surface = Color(0xFF535E6B),        // 墨色
     onSurface = Color(0xFFE3E2E6),      // 浅灰白
+    outline = Color(0xFFE3E2E6),        // 浅灰白
     error = Color(0xFFB3261E)           // 深红
 )
 

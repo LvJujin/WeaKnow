@@ -20,6 +20,7 @@ import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.data.local.database.AppDatabase
 import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.DatabaseRepository
+import me.ljj.weaknow.data.repository.PrefRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
 import me.ljj.weaknow.ui.screen.Navigation
 import me.ljj.weaknow.ui.theme.WeaKnowTheme
@@ -87,11 +88,8 @@ class HomeActivity : ComponentActivity() {
         val qWeatherRepository = QWeatherRepository()
         val aMapRepository = AMapRepository(this)
         val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(this))
-        val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository, databaseRepository)
+        val prefRepository = PrefRepository(this)
+        val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository, databaseRepository, prefRepository)
         viewModel = ViewModelProvider(this, factory)[HomeViewModel::class.java]
-        viewModel.updateAll()
-        viewModel.syncWeatherForAll {
-            viewModel.updateAll()
-        }
     }
 }

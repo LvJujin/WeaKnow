@@ -8,6 +8,7 @@ import com.amap.api.location.AMapLocation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import me.ljj.weaknow.core.constant.Settings
 import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
 import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyEntity
@@ -15,6 +16,7 @@ import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.data.local.entity.NowEntity
 import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.DatabaseRepository
+import me.ljj.weaknow.data.repository.PrefRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
 import me.ljj.weaknow.domain.model.Daily
 import me.ljj.weaknow.domain.model.Hourly
@@ -24,9 +26,11 @@ import me.ljj.weaknow.domain.model.UserLocation
 class HomeViewModel(
     private val qWeatherRepository: QWeatherRepository,
     private val aMapRepository: AMapRepository,
-    private val databaseRepository: DatabaseRepository
+    private val databaseRepository: DatabaseRepository,
+    private val prefRepository: PrefRepository
 ) : ViewModel() {
-    private val _updating = MutableStateFlow(false)
+    // 页面属性
+    private val _updating = MutableStateFlow(true)
     val updating: StateFlow<Boolean> = _updating
     private val _index = MutableStateFlow(0)
     val index: StateFlow<Int> = _index
@@ -38,11 +42,26 @@ class HomeViewModel(
     val dailyWeathers: StateFlow<Map<Int, List<Daily>>> = _dailyWeathers
     private val _hourlyWeathers = MutableStateFlow<Map<Int, List<Hourly>>>(emptyMap())
     val hourlyWeathers: StateFlow<Map<Int, List<Hourly>>> = _hourlyWeathers
+    // 设置属性
+    private val _weatherIconType = MutableStateFlow(Settings.WeatherIconType.selection.default.value)
+    val weatherIconType: StateFlow<Boolean> = _weatherIconType
+
+    init {
+        getPref()
+        updateAll {
+            _updating.value = false
+        }
+        syncWeatherForAll {
+            updateAll()
+        }
+    }
 
     /* 页面方法 */
-    fun updateIndex(index: Int) {
+    fun changeIndex(index: Int) {
         _index.value = index
-        Log.d(TAG, "当前索引：${_index.value}")
+        viewModelScope.launch {
+            prefRepository.saveCurrentPageIndex(index)
+        }
     }
 
     /* 本地方法 */
@@ -145,6 +164,30 @@ class HomeViewModel(
                 Log.d(TAG, "deleteLocation失败: ${e.message}")
                 onComplete(false)
             }
+        }
+    }
+
+    fun getPref(
+    ) {
+        viewModelScope.launch {
+            _index.value = prefRepository.getCurrentPageIndex()
+            _weatherIconType.value = prefRepository.getWeatherIconType()
+        }
+    }
+
+    /**
+     * 更新设置方法，在动作后自动调用`getPref()`，确保数据同步到ViewModel
+     * @param updateAction 更新动作方法
+     */
+    private fun autoUpdate(updateAction: suspend () -> Unit) {
+        viewModelScope.launch {
+            updateAction()
+            getPref()
+        }
+    }
+    fun changeWeatherIconType(isFill: Boolean) {
+        autoUpdate {
+            prefRepository.changeWeatherIconType(isFill)
         }
     }
 
@@ -306,12 +349,13 @@ class HomeViewModel(
 class HomeViewModelFactory(
     private val qWeatherRepository: QWeatherRepository,
     private val aMapRepository: AMapRepository,
-    private val databaseRepository: DatabaseRepository
+    private val databaseRepository: DatabaseRepository,
+    private val prefRepository: PrefRepository
 ) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return HomeViewModel(qWeatherRepository, aMapRepository, databaseRepository) as T
+            return HomeViewModel(qWeatherRepository, aMapRepository, databaseRepository, prefRepository) as T
         }
         throw IllegalArgumentException("未知的ViewModel类")
     }

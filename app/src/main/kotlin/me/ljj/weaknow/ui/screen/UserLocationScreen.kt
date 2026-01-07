@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.RestoreFromTrash
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -69,8 +68,8 @@ fun UserLocationScreen(
                 leftContent = {
                     IconButton(
                         onClick = { navController.navigate(Screen.Home.route) {
-                            popUpTo(Screen.UserLocation.route) { inclusive = true }
                             launchSingleTop = true
+                            popUpTo(Screen.UserLocation.route) { inclusive = true }
                         } },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -226,7 +225,7 @@ fun UserLocationContent(
                         foregroundContent = {
                             RoundedCornerCard(
                                 onClick = {
-                                    viewModel.updateIndex(index)
+                                    viewModel.changeIndex(index)
                                     navController.navigate(Screen.Home.route) {
                                         popUpTo(Screen.UserLocation.route) { inclusive = true }
                                         launchSingleTop = true

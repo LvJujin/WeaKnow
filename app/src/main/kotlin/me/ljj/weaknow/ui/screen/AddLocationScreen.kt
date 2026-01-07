@@ -128,6 +128,7 @@ fun AddLocationContent(
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
                                     navController.navigate(Screen.UserLocation.route) {
                                         launchSingleTop = true
+                                        popUpTo(Screen.AddLocation.route) { inclusive = true }
                                     }
                                 }
                             ) { _ ->
@@ -156,7 +157,7 @@ private fun saveSelectedLocation(
     )
     viewModel.saveLocation(entity) { result ->
         if (result) {
-            ToastManager.show(context, "位置保存成功")
+            ToastManager.show(context, "所在地保存成功")
         } else {
             ToastManager.show(context, "已有相同的所在地")
         }
