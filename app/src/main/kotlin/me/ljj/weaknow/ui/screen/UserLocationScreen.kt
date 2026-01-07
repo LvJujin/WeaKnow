@@ -140,19 +140,7 @@ fun UserLocationContent(
             .padding(horizontal = Padding.AREA_INNER),
         contentAlignment = Alignment.Center
     ) {
-//        val updating = viewModel.updating.collectAsState().value
         val userLocationList by viewModel.userLocationList.collectAsState()
-//        if (updating) {
-//            Box(
-//                modifier = Modifier.fillMaxSize(),
-//                contentAlignment = Alignment.Center
-//            ) {
-//                CircularProgressIndicator(
-//                    color = MaterialTheme.colorScheme.secondary,
-//                    strokeWidth = 6.dp
-//                )
-//            }
-//        } else
         if (userLocationList.isEmpty()) {
             Text(
                 text = "暂无所在地",
@@ -187,6 +175,9 @@ fun UserLocationContent(
                             ) {
                                 IconButton(
                                     onClick = {
+                                        scope.launch {
+                                            swipeState.snapTo(SwipeToDismissBoxValue.Settled)
+                                        }
                                         viewModel.deleteLocation(userLocation.id) { result ->
                                             if (result){
                                                 viewModel.updateAll()

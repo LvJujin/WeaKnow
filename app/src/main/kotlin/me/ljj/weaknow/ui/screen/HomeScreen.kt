@@ -191,7 +191,7 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                text = locations[locationIndex].name,
+                                text = locations[locationIndex.coerceIn(0, locations.size - 1)].name,
                                 textAlign = TextAlign.Center,
                                 style = MaterialTheme.typography.titleLarge
                             )

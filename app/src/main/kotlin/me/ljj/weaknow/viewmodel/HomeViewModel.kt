@@ -56,6 +56,13 @@ class HomeViewModel(
         }
     }
 
+    fun refresh() {
+        getPref()
+        syncWeatherForAll {
+            updateAll()
+        }
+    }
+
     /* 页面方法 */
     fun changeIndex(index: Int) {
         _index.value = index
@@ -155,7 +162,12 @@ class HomeViewModel(
                     val hourlyAffected = databaseRepository.hourlyDao().deleteHourlyByLocationId(id)
                     val dailyAffected = databaseRepository.dailyDao().deleteDailyByLocationId(id)
                     Log.d(TAG, "deleteLocation: 实时天气$nowAffected，逐小时天气$hourlyAffected，每日天气$dailyAffected")
-                    updateAll()
+                    val index = prefRepository.getCurrentPageIndex()
+                    val userLocationList = databaseRepository.locationDao().getLocations() ?: emptyList()
+                    if (index >= userLocationList.size) {
+                        prefRepository.saveCurrentPageIndex(0)
+                    }
+                    refresh()
                     onComplete(true)
                 } else {
                     onComplete(false)
