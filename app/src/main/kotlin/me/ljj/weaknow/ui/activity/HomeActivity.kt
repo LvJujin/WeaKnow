@@ -15,7 +15,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import me.ljj.weaknow.core.constant.TimeConstants.AFTER_EXIT_RETENTION_TIME
+import me.ljj.weaknow.core.constant.TimeConstants.DOUBLE_CLICK_EXIT_THRESHOLD
 import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.data.local.database.AppDatabase
 import me.ljj.weaknow.data.repository.AMapRepository
@@ -28,12 +36,14 @@ import me.ljj.weaknow.viewmodel.HomeViewModel
 import me.ljj.weaknow.viewmodel.HomeViewModelFactory
 
 class HomeActivity : ComponentActivity() {
+    private var exitJob: Job? = null
     private lateinit var viewModel: HomeViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         checkAndRequestPermission()
         initDispatcher()
+        initObserver()
         initViewModel()
         enableEdgeToEdge()
         setContent {
@@ -67,20 +77,36 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun initDispatcher() {
-        // 双击返回退出功能
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             private var exitTime: Long = 0
+
             override fun handleOnBackPressed() {
-                // 双击退出
                 val currentTime = System.currentTimeMillis()
-                if (currentTime - exitTime > 2000) {
+                if (currentTime - exitTime > DOUBLE_CLICK_EXIT_THRESHOLD) {
                     ToastManager.show(this@HomeActivity, "再按一次退出程序", Toast.LENGTH_SHORT)
                     exitTime = currentTime
                 } else {
                     ToastManager.cancel()
-                    finish()
+                    moveTaskToBack(true)
+                    exitJob?.cancel()
+                    exitJob = lifecycleScope.launch {
+                        delay(AFTER_EXIT_RETENTION_TIME)
+                        finish()
+                    }
                 }
             }
+        })
+    }
+
+    private fun initObserver() {
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onResume(owner: LifecycleOwner) {
+                exitJob?.apply {
+                    if (isActive) cancel()
+                }
+                exitJob = null
+            }
+            override fun onPause(owner: LifecycleOwner) {}
         })
     }
 
