@@ -54,7 +54,7 @@ fun SettingItem(
     title: String,
     subTitle: String? = null,
     status: String? = null,
-    icon: ImageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+    icon: ImageVector? = Icons.AutoMirrored.Filled.ArrowForwardIos,
     onClick: () -> Unit = {}
 ) {
     val subColor = MaterialTheme.colorScheme.onSurface.copy(Alpha.SUB)
@@ -94,10 +94,12 @@ fun SettingItem(
                     color = subColor
                 )
             }
-            Icon(
-                icon, null,
-                tint = subColor
-            )
+             icon?.let {
+                Icon(
+                    icon, null,
+                    tint = subColor
+                )
+            }
         }
     }
 }

@@ -8,7 +8,7 @@ import com.amap.api.location.AMapLocation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import me.ljj.weaknow.core.constant.Settings
+import me.ljj.weaknow.core.constant.Setting
 import me.ljj.weaknow.core.util.LogUtil.Companion.TAG
 import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyEntity
@@ -20,6 +20,7 @@ import me.ljj.weaknow.data.repository.PrefRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
 import me.ljj.weaknow.domain.model.Daily
 import me.ljj.weaknow.domain.model.Hourly
+import me.ljj.weaknow.domain.model.LookupLocation
 import me.ljj.weaknow.domain.model.Now
 import me.ljj.weaknow.domain.model.UserLocation
 
@@ -30,7 +31,7 @@ class HomeViewModel(
     private val prefRepository: PrefRepository
 ) : ViewModel() {
     // 页面属性
-    private val _updating = MutableStateFlow(true)
+    private val _updating = MutableStateFlow(false)
     val updating: StateFlow<Boolean> = _updating
     private val _index = MutableStateFlow(0)
     val index: StateFlow<Int> = _index
@@ -42,25 +43,43 @@ class HomeViewModel(
     val dailyWeathers: StateFlow<Map<Int, List<Daily>>> = _dailyWeathers
     private val _hourlyWeathers = MutableStateFlow<Map<Int, List<Hourly>>>(emptyMap())
     val hourlyWeathers: StateFlow<Map<Int, List<Hourly>>> = _hourlyWeathers
+    private val _lookupResult = MutableStateFlow<List<LookupLocation>>(emptyList())
+    val lookupResult: StateFlow<List<LookupLocation>> = _lookupResult
     // 设置属性
-    private val _weatherIconType = MutableStateFlow(Settings.WeatherIconType.selection.default.value)
+    private val _weatherIconType = MutableStateFlow(Setting.WeatherIconType.selection.default.value)
     val weatherIconType: StateFlow<Boolean> = _weatherIconType
+    private val _hourlyWeatherHours = MutableStateFlow(Setting.HourlyWeatherHours.selection.default.value)
+    val hourlyWeatherHours: StateFlow<Int> = _hourlyWeatherHours
+    private val _dailyWeatherDays = MutableStateFlow(Setting.DailyWeatherDays.selection.default.value)
+    val dailyWeatherDays: StateFlow<Int> = _dailyWeatherDays
 
     init {
         getPref()
-        updateAll {
-            _updating.value = false
-        }
-        syncWeatherForAll {
-            updateAll()
+        viewModelScope.launch {
+            _updating.value = true
+            try {
+                updateAll()
+                _updating.value = false
+                syncWeatherForAll()
+                updateAll()
+            } catch (e: Exception) {
+                Log.e(TAG, "HomeViewModel初始化失败: ${e.message}")
+            } finally {
+                _updating.value = false
+            }
         }
     }
 
     fun refresh() {
-        getPref()
-        syncWeatherForAll {
+        viewModelScope.launch {
+            getPref()
+            syncWeatherForAll()
             updateAll()
         }
+    }
+
+    fun clearLookupResult() {
+        _lookupResult.value = emptyList()
     }
 
     /* 页面方法 */
@@ -72,59 +91,53 @@ class HomeViewModel(
     }
 
     /* 本地方法 */
-    fun updateAll(
-        onComplete: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            Log.d(TAG, "执行全量更新")
-            try {
-                val locations = databaseRepository.locationDao().getLocations()
-                val userLocationList = locations?.map {
-                    UserLocation(
-                        it.id,
-                        it.name,
-                        it.isDefault,
-                        it.latitude,
-                        it.longitude,
-                        it.province,
-                        it.city,
-                        it.district
-                    )
-                }
-                val newNowMap = mutableMapOf<Int, Now>()
-                val newHourlyMap = mutableMapOf<Int, List<Hourly>>()
-                val newDailyMap = mutableMapOf<Int, List<Daily>>()
-                userLocationList?.forEachIndexed { index, location ->
-                    try {
-                        val now = databaseRepository.nowDao().getNowByLocationId(location.id)?.now
-                        if (now != null) {
-                            newNowMap[index] = now
-                        }
-                        val hourly = databaseRepository.hourlyDao().getHourlyByLocationId(location.id)?.hourlies
-                        if (hourly != null) {
-                            newHourlyMap[index] = hourly
-                        }
-                        val daily = databaseRepository.dailyDao().getDailyByLocationId(location.id)?.dailies
-                        if (daily != null) {
-                            newDailyMap[index] = daily
-                        }
-                    } catch (e: Exception) {
-                        Log.d(TAG, "获取位置 ${location.name} 天气失败: ${e.message}")
-                    }
-                }
-                // 更新所在地列表
-                if (userLocationList != null) {
-                    _userLocationList.value = userLocationList
-                }
-                // 更新天气数据
-                _nowWeathers.value = newNowMap
-                _hourlyWeathers.value = newHourlyMap
-                _dailyWeathers.value = newDailyMap
-            } catch (e: Exception) {
-                Log.d(TAG, "更新所在地及其天气失败: ${e.message}")
-            } finally {
-                onComplete()
+    suspend fun updateAll() {
+        Log.d(TAG, "执行全量更新")
+        try {
+            val locations = databaseRepository.locationDao().getLocations()
+            val userLocationList = locations?.map {
+                UserLocation(
+                    it.id,
+                    it.name,
+                    it.isDefault,
+                    it.latitude,
+                    it.longitude,
+                    it.province,
+                    it.city,
+                    it.district
+                )
             }
+            val newNowMap = mutableMapOf<Int, Now>()
+            val newHourlyMap = mutableMapOf<Int, List<Hourly>>()
+            val newDailyMap = mutableMapOf<Int, List<Daily>>()
+            userLocationList?.forEachIndexed { index, location ->
+                try {
+                    val now = databaseRepository.nowDao().getNowByLocationId(location.id)?.now
+                    if (now != null) {
+                        newNowMap[index] = now
+                    }
+                    val hourly = databaseRepository.hourlyDao().getHourlyByLocationId(location.id)?.hourlies
+                    if (hourly != null) {
+                        newHourlyMap[index] = hourly
+                    }
+                    val daily = databaseRepository.dailyDao().getDailyByLocationId(location.id)?.dailies
+                    if (daily != null) {
+                        newDailyMap[index] = daily
+                    }
+                } catch (e: Exception) {
+                    Log.d(TAG, "获取位置 ${location.name} 天气失败: ${e.message}")
+                }
+            }
+            // 更新所在地列表
+            if (userLocationList != null) {
+                _userLocationList.value = userLocationList
+            }
+            // 更新天气数据
+            _nowWeathers.value = newNowMap
+            _hourlyWeathers.value = newHourlyMap
+            _dailyWeathers.value = newDailyMap
+        } catch (e: Exception) {
+            Log.d(TAG, "更新所在地及其天气失败: ${e.message}")
         }
     }
 
@@ -136,9 +149,7 @@ class HomeViewModel(
             try {
                 val result = databaseRepository.locationDao().insertLocation(location)
                 if (result > 0) {
-                    syncWeatherForLocation(location.id) {
-                        updateAll()
-                    }
+                    refresh()
                     onComplete(true)
                 } else {
                     onComplete(false)
@@ -158,6 +169,7 @@ class HomeViewModel(
             try {
                 val result = databaseRepository.locationDao().deleteLocationById(id)
                 if (result > 0) {
+                    _userLocationList.value = _userLocationList.value.filter { it.id != id }
                     val nowAffected = databaseRepository.nowDao().deleteNowByLocationId(id)
                     val hourlyAffected = databaseRepository.hourlyDao().deleteHourlyByLocationId(id)
                     val dailyAffected = databaseRepository.dailyDao().deleteDailyByLocationId(id)
@@ -179,27 +191,36 @@ class HomeViewModel(
         }
     }
 
-    fun getPref(
-    ) {
-        viewModelScope.launch {
-            _index.value = prefRepository.getCurrentPageIndex()
-            _weatherIconType.value = prefRepository.getWeatherIconType()
-        }
+    fun getPref() {
+        _index.value = prefRepository.getCurrentPageIndex()
+        _weatherIconType.value = prefRepository.getWeatherIconType()
+        _hourlyWeatherHours.value = prefRepository.getHourlyWeatherHours()
+        _dailyWeatherDays.value = prefRepository.getDailyWeatherDays()
     }
 
     /**
-     * 更新设置方法，在动作后自动调用`getPref()`，确保数据同步到ViewModel
+     * 更新设置方法，在动作后自动调用`refresh()`，确保数据同步到ViewModel并更新数据
      * @param updateAction 更新动作方法
      */
     private fun autoUpdate(updateAction: suspend () -> Unit) {
         viewModelScope.launch {
             updateAction()
-            getPref()
+            refresh()
         }
     }
     fun changeWeatherIconType(isFill: Boolean) {
         autoUpdate {
             prefRepository.changeWeatherIconType(isFill)
+        }
+    }
+    fun changeHourlyWeatherHours(hours: Int) {
+        autoUpdate {
+            prefRepository.changeHourlyWeatherHours(hours)
+        }
+    }
+    fun changeDailyWeatherDays(days: Int) {
+        autoUpdate {
+            prefRepository.changeDailyWeatherDays(days)
         }
     }
 
@@ -246,28 +267,36 @@ class HomeViewModel(
         }
     }
 
-    fun syncWeatherForAll(
-        onComplete: () -> Unit = {}
-    ) {
-        viewModelScope.launch {
-            Log.d(TAG, "执行全量天气同步")
-            val locations = databaseRepository.locationDao().getLocations()
-            locations?.forEach {
-                syncWeatherForLocation(it.id)
-            }
-            onComplete.invoke()
+    suspend fun syncWeatherForAll() {
+        Log.d(TAG, "执行全量天气同步")
+        val locations = databaseRepository.locationDao().getLocations()
+        locations?.forEach {
+            syncWeatherForLocation(it.id)
         }
     }
 
-    fun syncWeatherForLocation(
-        locationId: Int,
-        onComplete: () -> Unit = {}
+    private suspend fun syncWeatherForLocation(
+        locationId: Int
+    ) {
+        syncNowForLocation(locationId)
+        syncHourlyForLocation(locationId)
+        syncDailyForLocation(locationId)
+    }
+
+    fun lookupCity(
+        keyWord: String
     ) {
         viewModelScope.launch {
-            syncNowForLocation(locationId)
-            syncHourlyForLocation(locationId)
-            syncDailyForLocation(locationId)
-            onComplete()
+            val result = qWeatherRepository.lookupCity(keyWord, 20, "zh") // TODO 设置
+            if (result.isSuccess && result.getOrNull()?.code?.toInt() == 200) {
+                result.getOrNull()?.location.let { locations ->
+                    if (locations != null) {
+                        val sortedLocations = locations.sortedBy { it.rank.toInt() }
+                        _lookupResult.value = sortedLocations // 评分正序
+                        Log.d(TAG, "lookupCity: \n${sortedLocations}")
+                    }
+                }
+            }
         }
     }
 
@@ -306,7 +335,7 @@ class HomeViewModel(
         val location = databaseRepository.locationDao().getLocationById(locationId)
         if (location != null) {
             try {
-                val hourlyResponse = qWeatherRepository.getHourlyWeather(24, location.latitude, location.longitude)
+                val hourlyResponse = qWeatherRepository.getHourlyWeather(_hourlyWeatherHours.value, location.latitude, location.longitude)
                 if (hourlyResponse.isSuccess && hourlyResponse.getOrNull()?.code?.toInt() == 200) {
                     val hourly = hourlyResponse.getOrNull()?.hourly!!
                     val hourlyResult = databaseRepository.hourlyDao().insertHourly(HourlyEntity(
@@ -335,7 +364,7 @@ class HomeViewModel(
         val location = databaseRepository.locationDao().getLocationById(locationId)
         if (location != null) {
             try {
-                val dailyResponse = qWeatherRepository.getDailyWeather(7, location.latitude, location.longitude)
+                val dailyResponse = qWeatherRepository.getDailyWeather(_dailyWeatherDays.value, location.latitude, location.longitude)
                 if (dailyResponse.isSuccess && dailyResponse.getOrNull()?.code?.toInt() == 200) {
                     val daily = dailyResponse.getOrNull()?.daily!!
                     val dailyResult = databaseRepository.dailyDao().insertDaily(DailyEntity(

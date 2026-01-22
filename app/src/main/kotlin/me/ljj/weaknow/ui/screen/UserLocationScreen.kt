@@ -28,10 +28,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -48,6 +50,8 @@ import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.domain.model.Now
+import me.ljj.weaknow.domain.model.UserLocation
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.SwipeableContainer
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
@@ -152,7 +156,6 @@ fun UserLocationContent(
                 verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
                 items(userLocationList.size) { index ->
-                    val scope = rememberCoroutineScope()
                     val userLocation = userLocationList[index]
                     val nowWeather = viewModel.nowWeathers.collectAsState().value[index]
                     val swipeState = rememberSwipeToDismissBoxState(
@@ -163,107 +166,16 @@ fun UserLocationContent(
                     SwipeableContainer(
                         swipeState = swipeState,
                         backgroundContent = {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(cardHeight.floatValue.dp)
-                                    .padding(Padding.CARD_INNER)
-                                    .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
-                                    .background(MaterialTheme.colorScheme.primary),
-                                horizontalArrangement = Arrangement.End,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        scope.launch {
-                                            swipeState.snapTo(SwipeToDismissBoxValue.Settled)
-                                        }
-                                        viewModel.deleteLocation(userLocation.id) { result ->
-                                            if (result){
-                                                viewModel.updateAll()
-                                                ToastManager.show(context, "删除成功")
-                                            } else {
-                                                ToastManager.show(context, "删除失败")
-                                            }
-                                        }
-                                    },
-                                    colors = IconButtonDefaults.iconButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    )
-                                ) {
-                                    Icon(
-                                        modifier = Modifier.size(Size.BUTTON_ICON),
-                                        imageVector = Icons.Filled.RestoreFromTrash,
-                                        contentDescription = "删除"
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(Padding.CARD_BETWEEN))
-                                IconButton(
-                                    onClick = {
-                                        scope.launch {
-                                            swipeState.snapTo(SwipeToDismissBoxValue.Settled)
-                                        }
-                                    }
-                                ) {
-                                    Icon(
-                                        modifier = Modifier.size(Size.BUTTON_ICON),
-                                        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                                        contentDescription = "关闭"
-                                    )
-                                }
-                            }
+                            ActionArea(context, viewModel, swipeState, userLocation, cardHeight)
                         },
                         foregroundContent = {
-                            RoundedCornerCard(
-                                onClick = {
-                                    viewModel.changeIndex(index)
-                                    navController.navigate(Screen.Home.route) {
-                                        popUpTo(Screen.UserLocation.route) { inclusive = true }
-                                        launchSingleTop = true
-                                    }
-                                },
-                                modifier = Modifier.onGloballyPositioned { coordinates ->
-                                    cardHeight.floatValue = coordinates.size.height.toFloat()
-                                },
-                                color = MaterialTheme.colorScheme.primary,
-                                content = {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(Padding.CARD_INNER),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row {
-                                            Text(
-                                                userLocation.district.ifEmpty { userLocation.city }
-                                            )
-                                            if (userLocation.isDefault) {
-                                                Icon(
-                                                    Icons.Default.LocationOn,
-                                                    contentDescription = "当前所在地标记"
-                                                )
-                                            }
-                                        }
-                                        Row {
-                                            Column(
-                                                horizontalAlignment = Alignment.End,
-                                                verticalArrangement = Arrangement.Center
-                                            ) {
-                                                nowWeather?.let { weather ->
-                                                    if (weather.temp.isEmpty() && weather.text.isEmpty()) {
-                                                        Text("暂无数据")
-                                                    } else {
-                                                        if (weather.temp.isNotEmpty()) Text("${weather.temp}℃")
-                                                        if (weather.text.isNotEmpty()) Text(weather.text)
-                                                    }
-                                                } ?: run {
-                                                    Text("暂无数据")
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
+                            LocationCard(
+                                viewModel = viewModel,
+                                navController = navController,
+                                cardHeight = cardHeight,
+                                index = index,
+                                userLocation = userLocation,
+                                nowWeather = nowWeather
                             )
                         }
                     )
@@ -271,4 +183,125 @@ fun UserLocationContent(
             }
         }
     }
+}
+
+@Composable
+fun ActionArea(
+    context: Context,
+    viewModel: HomeViewModel,
+    swipeState: SwipeToDismissBoxState,
+    userLocation: UserLocation,
+    cardHeight: MutableFloatState
+) {
+    val scope = rememberCoroutineScope()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(cardHeight.floatValue.dp)
+            .padding(Padding.CARD_INNER)
+            .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+            .background(MaterialTheme.colorScheme.primary),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = {
+                scope.launch {
+                    swipeState.snapTo(SwipeToDismissBoxValue.Settled)
+                }
+                viewModel.deleteLocation(userLocation.id) { result ->
+                    if (result){
+                        ToastManager.show(context, "删除成功")
+                    } else {
+                        ToastManager.show(context, "删除失败")
+                    }
+                }
+            },
+            colors = IconButtonDefaults.iconButtonColors(
+                contentColor = MaterialTheme.colorScheme.error
+            )
+        ) {
+            Icon(
+                modifier = Modifier.size(Size.BUTTON_ICON),
+                imageVector = Icons.Filled.RestoreFromTrash,
+                contentDescription = "删除"
+            )
+        }
+        Spacer(modifier = Modifier.width(Padding.CARD_BETWEEN))
+        IconButton(
+            onClick = {
+                scope.launch {
+                    swipeState.snapTo(SwipeToDismissBoxValue.Settled)
+                }
+            }
+        ) {
+            Icon(
+                modifier = Modifier.size(Size.BUTTON_ICON),
+                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                contentDescription = "关闭"
+            )
+        }
+    }
+}
+
+@Composable
+fun LocationCard(
+    viewModel: HomeViewModel,
+    navController: NavController,
+    cardHeight: MutableFloatState,
+    index: Int,
+    userLocation: UserLocation,
+    nowWeather: Now?
+) {
+    RoundedCornerCard(
+        onClick = {
+            viewModel.changeIndex(index)
+            navController.navigate(Screen.Home.route) {
+                launchSingleTop = true
+                popUpTo(Screen.UserLocation.route) { inclusive = true }
+            }
+        },
+        modifier = Modifier.onGloballyPositioned { coordinates ->
+            cardHeight.floatValue = coordinates.size.height.toFloat()
+        },
+        color = MaterialTheme.colorScheme.primary,
+        content = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Padding.CARD_INNER),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row {
+                    Text(
+                        userLocation.district.ifEmpty { userLocation.city }
+                    )
+                    if (userLocation.isDefault) {
+                        Icon(
+                            Icons.Default.LocationOn,
+                            contentDescription = "当前所在地标记"
+                        )
+                    }
+                }
+                Row {
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        nowWeather?.let { weather ->
+                            if (weather.temp.isEmpty() && weather.text.isEmpty()) {
+                                Text("暂无数据")
+                            } else {
+                                if (weather.temp.isNotEmpty()) Text("${weather.temp}℃")
+                                if (weather.text.isNotEmpty()) Text(weather.text)
+                            }
+                        } ?: run {
+                            Text("暂无数据")
+                        }
+                    }
+                }
+            }
+        }
+    )
 }

@@ -22,7 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import me.ljj.weaknow.core.constant.Padding
-import me.ljj.weaknow.core.constant.Settings
+import me.ljj.weaknow.core.constant.Setting
 import me.ljj.weaknow.ui.component.SelectionDialog
 import me.ljj.weaknow.ui.component.SettingCategory
 import me.ljj.weaknow.ui.component.SettingItem
@@ -90,23 +90,50 @@ private fun SettingContent(
             verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
         ) {
             SettingCategory {
+                // 逐小时天气预报小时数
+                val hourlyWeatherHours = viewModel.hourlyWeatherHours.collectAsState().value
+                SelectionDialog(
+                    Setting.HourlyWeatherHours.selection,
+                    Setting.HourlyWeatherHours.selection.options.indexOfFirst {it.value == hourlyWeatherHours}
+                ) { value ->
+                    viewModel.changeHourlyWeatherHours(value)
+                }.apply {
+                    SettingItem(
+                        title = Setting.HourlyWeatherHours.selection.title,
+                        status = Setting.HourlyWeatherHours.selection.options.first { it.value == hourlyWeatherHours }.text
+                    ) { show() }
+                    Dialog()
+                }
+                // 每日天气预报天数
+                val dailyWeatherDays = viewModel.dailyWeatherDays.collectAsState().value
+                SelectionDialog(
+                    Setting.DailyWeatherDays.selection,
+                    Setting.DailyWeatherDays.selection.options.indexOfFirst {it.value == dailyWeatherDays}
+                ) { value ->
+                    viewModel.changeDailyWeatherDays(value)
+                }.apply {
+                    SettingItem(
+                        title = Setting.DailyWeatherDays.selection.title,
+                        status = Setting.DailyWeatherDays.selection.options.first { it.value == dailyWeatherDays }.text
+                    ) { show() }
+                    Dialog()
+                }
+            }
+            SettingCategory {
+                // 天气图标类型
                 val weatherIconType = viewModel.weatherIconType.collectAsState().value
-                val weatherIconTypeBuilder = SelectionDialog(
-                    Settings.WeatherIconType.selection,
-                    Settings.WeatherIconType.selection.options.indexOfFirst {it.value == weatherIconType}
+                SelectionDialog(
+                    Setting.WeatherIconType.selection,
+                    Setting.WeatherIconType.selection.options.indexOfFirst {it.value == weatherIconType}
                 ) { value ->
                     viewModel.changeWeatherIconType(value)
+                }.apply {
+                    SettingItem(
+                        title = Setting.WeatherIconType.selection.title,
+                        status = Setting.WeatherIconType.selection.options.first { it.value == weatherIconType }.text
+                    ) { show() }
+                    Dialog()
                 }
-                SettingItem(
-                    title = Settings.WeatherIconType.selection.title,
-                    status = when (weatherIconType) {
-                        false -> Settings.WeatherIconType.selection.options.first { !it.value }.text
-                        true -> Settings.WeatherIconType.selection.options.first { it.value }.text
-                    }
-                ) {
-                    weatherIconTypeBuilder.show()
-                }
-                weatherIconTypeBuilder.Dialog()
             }
         }
     }

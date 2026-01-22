@@ -1,6 +1,7 @@
 package me.ljj.weaknow.data.repository
 
 import me.ljj.weaknow.data.remote.client.QWeatherApiClient
+import me.ljj.weaknow.domain.model.CityLookupResponse
 import me.ljj.weaknow.domain.model.DailyWeatherResponse
 import me.ljj.weaknow.domain.model.HourlyWeatherResponse
 import me.ljj.weaknow.domain.model.NowWeatherResponse
@@ -70,6 +71,28 @@ class QWeatherRepository() {
             if (response.isSuccessful) {
                 response.body()?.let { hourlyWeatherResponse ->
                     Result.success(hourlyWeatherResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun lookupCity(location: String, number: Int, lang: String): Result<CityLookupResponse> {
+        return try {
+            val response = apiService.lookupCity(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                location,
+                number,
+                lang
+            )
+            if (response.isSuccessful) {
+                response.body()?.let { cityLookupResponse ->
+                    Result.success(cityLookupResponse)
                 } ?: Result.failure(Exception("空白的响应"))
             } else {
                 Result.failure(Exception("API错误: ${response.code()}"))

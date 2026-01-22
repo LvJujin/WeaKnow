@@ -1,36 +1,71 @@
 package me.ljj.weaknow.ui.screen
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.amap.api.location.AMapLocation
+import me.ljj.weaknow.core.constant.City
+import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.RecommendedCities
+import me.ljj.weaknow.core.constant.Size
+import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.ui.component.GridItem
+import me.ljj.weaknow.ui.component.SettingDivider
+import me.ljj.weaknow.ui.component.SettingItem
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
-import androidx.compose.runtime.collectAsState
-import me.ljj.weaknow.core.constant.City
 
 @Composable
 fun AddLocationScreen(
@@ -38,37 +73,89 @@ fun AddLocationScreen(
     viewModel: HomeViewModel,
     navController: NavController
 ) {
+    var isSearchFocused by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     Scaffold(
         topBar = {
-            TopTitleBar(
-                containerColor = MaterialTheme.colorScheme.background,
-                titleContentConstraintType = TitleContentConstraintType.START,
-                leftContent = {
-                    IconButton(
-                        onClick = { navController.navigate(Screen.UserLocation.route) {
-                            launchSingleTop = true
-                        } },
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
-                            contentDescription = "返回管理所在地页"
-                        )
-                    }
-                },
-                titleContent = {
-                    Text(
-                        text = "添加所在地",
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.titleLarge
+            Column {
+                AnimatedVisibility(
+                    visible = !isSearchFocused,
+                    enter = expandVertically(
+                        expandFrom = Alignment.Top,
+                        animationSpec = tween(ANIMATION_TIME)
+                    ),
+                    exit = shrinkVertically(
+                        shrinkTowards = Alignment.Top,
+                        animationSpec = tween(ANIMATION_TIME)
+                    )
+                ) {
+                    TopTitleBar(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentConstraintType = TitleContentConstraintType.START,
+                        leftContent = {
+                            IconButton(
+                                onClick = {
+                                    backToUserLocationScreen(navController)
+                                },
+                                colors = IconButtonDefaults.iconButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowBackIos,
+                                    contentDescription = "返回管理所在地页"
+                                )
+                            }
+                        },
+                        titleContent = {
+                            Text(
+                                text = "添加所在地",
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
                     )
                 }
-            )
+                AnimatedVisibility(
+                    visible = true,
+                    enter = slideInVertically(
+                        initialOffsetY = { if (isSearchFocused) 0 else it },
+                        animationSpec = tween(ANIMATION_TIME)
+                    ),
+                    exit = slideOutVertically(
+                        targetOffsetY = { if (isSearchFocused) 0 else it },
+                        animationSpec = tween(ANIMATION_TIME)
+                    )
+                ) {
+                    SearchArea(
+                        searchQuery = searchQuery,
+                        onSearchQueryChange = {
+                            searchQuery = it
+                            if (searchQuery.isNotEmpty()) {
+                                viewModel.lookupCity(searchQuery)
+                            } else {
+                                viewModel.clearLookupResult()
+                            }
+                        },
+                        isFocused = isSearchFocused,
+                        onFocusChanged = {
+                            isSearchFocused = it
+                            if (!it) {
+                                viewModel.clearLookupResult()
+                            }
+                        }
+                    )
+                }
+            }
         }
     ) { innerPadding ->
-        AddLocationContent(context, viewModel, navController, innerPadding)
+        AddLocationContent(
+            context,
+            viewModel,
+            navController,
+            isSearchFocused,
+            innerPadding
+        )
     }
 }
 
@@ -77,15 +164,176 @@ fun AddLocationContent(
     context: Context,
     viewModel: HomeViewModel,
     navController: NavController,
+    isSearchFocused: Boolean,
     innerPadding: PaddingValues = PaddingValues()
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(innerPadding),
-        contentAlignment = Alignment.Center
+            .padding(innerPadding)
     ) {
+        AnimatedVisibility(
+            visible = isSearchFocused,
+            enter = slideInVertically(
+                initialOffsetY = { it },
+                animationSpec = tween(ANIMATION_TIME)
+            ),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = tween(ANIMATION_TIME)
+            )
+        ) {
+            SearchResultArea(context, viewModel, navController)
+        }
+        AnimatedVisibility(
+            visible = !isSearchFocused,
+            enter = expandVertically(
+                expandFrom = Alignment.Top,
+                animationSpec = tween(ANIMATION_TIME)
+            ),
+            exit = shrinkVertically(
+                shrinkTowards = Alignment.Top,
+                animationSpec = tween(ANIMATION_TIME)
+            )
+        ) {
+            RecommendedCityArea(context, viewModel, navController)
+        }
+    }
+}
+
+@Composable
+private fun SearchArea(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    isFocused: Boolean,
+    onFocusChanged: (Boolean) -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val statusBarPadding = with(LocalDensity.current) {
+        WindowInsets.statusBars.getTop(this).toDp()
+    }
+    val animatedPadding by animateDpAsState(
+        targetValue = if (isFocused) statusBarPadding else 0.dp,
+        animationSpec = tween(ANIMATION_TIME)
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = animatedPadding)
+    ) {
+        TextField(
+            value = searchQuery,
+            onValueChange = onSearchQueryChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Padding.WIDGET_INNER)
+                .onFocusChanged { focusState ->
+                    onFocusChanged(focusState.isFocused)
+                },
+            leadingIcon = {
+                if (isFocused) {
+                    IconButton(onClick = {
+                        onSearchQueryChange("")
+                        focusManager.clearFocus()
+                        onFocusChanged(false)
+                    }) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "返回"
+                        )
+                    }
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null
+                    )
+                }
+            },
+            placeholder = { Text(text = "请输入城市名称") },
+            maxLines = 1,
+            shape = RoundedCornerShape(Size.ROUNDED_CORNER),
+            colors = TextFieldDefaults.colors(
+                focusedIndicatorColor = MaterialTheme.colorScheme.primary
+            ),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    // 搜索完成后隐藏键盘
+                    keyboardController?.hide()
+                }
+            )
+        )
+    }
+}
+
+@Composable
+private fun SearchResultArea(
+    context: Context,
+    viewModel: HomeViewModel,
+    navController: NavController
+) {
+    val lookupResult = viewModel.lookupResult.collectAsState().value
+    Column(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Text(
+            "全部城市",
+            modifier = Modifier.padding(Padding.AREA_INNER)
+        )
+        if (lookupResult.isNotEmpty()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                itemsIndexed(lookupResult) { index, location ->
+                    SettingItem(
+                        title = "${location.name}，${location.adm2}，${location.adm1}，${location.country}",
+                        icon = null
+                    ) {
+                        viewModel.convertCoordinateToLocation(
+                            location.lat.toDouble(), location.lon.toDouble(),
+                            onSuccess = { aMapLocation ->
+                                if (location.name != location.adm2) {
+                                    aMapLocation.district = location.name
+                                }
+                                saveSelectedLocation(context, viewModel, aMapLocation, false) // TODO 增加后缀
+                                backToUserLocationScreen(navController)
+                            },
+                            onFailure = {
+                                ToastManager.show(context, "获取位置信息失败")
+                            }
+                        )
+                    }
+                    if (index != lookupResult.lastIndex) {
+                        SettingDivider()
+                    }
+                }
+            }
+        } else {
+            Text(
+                text = "没有搜索结果",
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(Padding.WIDGET_INNER)
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecommendedCityArea(
+    context: Context,
+    viewModel: HomeViewModel,
+    navController: NavController
+) {
+    Column {
+        Text(
+            text = "推荐城市",
+            modifier = Modifier.padding(Padding.WIDGET_INNER),
+            style = MaterialTheme.typography.titleMedium
+        )
         val columnSize = 3
         val existingLocations = viewModel.userLocationList.collectAsState().value
         LazyVerticalGrid(
@@ -111,9 +359,7 @@ fun AddLocationContent(
                             viewModel.getLocation(
                                 onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, true)
-                                    navController.navigate(Screen.UserLocation.route) {
-                                        launchSingleTop = true
-                                    }
+                                    backToUserLocationScreen(navController)
                                 },
                                 onFailure = { _ ->
                                     ToastManager.show(context, "获取位置信息失败")
@@ -124,22 +370,22 @@ fun AddLocationContent(
                             val lat = city.latitude
                             val lng = city.longitude
                             viewModel.convertCoordinateToLocation(
-                                lat, lng, onSuccess = { aMapLocation ->
+                                lat, lng,
+                                onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
-                                    navController.navigate(Screen.UserLocation.route) {
-                                        launchSingleTop = true
-                                        popUpTo(Screen.AddLocation.route) { inclusive = true }
-                                    }
+                                    backToUserLocationScreen(navController)
+                                },
+                                onFailure = {
+                                    ToastManager.show(context, "获取位置信息失败")
                                 }
-                            ) { _ ->
-                                ToastManager.show(context, "获取位置信息失败")
-                            }
+                            )
                         }
                     }
                 }
             }
         }
     }
+
 }
 
 private fun saveSelectedLocation(
@@ -161,5 +407,12 @@ private fun saveSelectedLocation(
         } else {
             ToastManager.show(context, "已有相同的所在地")
         }
+    }
+}
+
+private fun backToUserLocationScreen(navController: NavController) {
+    navController.navigate(Screen.UserLocation.route) {
+        launchSingleTop = true
+        popUpTo(Screen.AddLocation.route) { inclusive = true }
     }
 }

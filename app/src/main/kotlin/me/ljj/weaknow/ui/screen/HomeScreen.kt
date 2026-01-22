@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +46,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -63,10 +65,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import me.ljj.weaknow.R
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
+import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.util.ResponseParser.parseHour
 import me.ljj.weaknow.core.util.ResponseParser.parseIsDay
 import me.ljj.weaknow.core.util.ResponseParser.parseMonthDay
@@ -103,13 +107,13 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { fullWidth -> -fullWidth },
-                    animationSpec = tween(300)
+                    animationSpec = tween(ANIMATION_TIME)
                 )
             },
             exitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> -fullWidth },
-                    animationSpec = tween(300)
+                    animationSpec = tween(ANIMATION_TIME)
                 )
             }
         ) {
@@ -120,13 +124,13 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { fullWidth -> 2 * fullWidth },
-                    animationSpec = tween(300)
+                    animationSpec = tween(ANIMATION_TIME)
                 )
             },
             exitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> -2 * fullWidth },
-                    animationSpec = tween(300)
+                    animationSpec = tween(ANIMATION_TIME)
                 )
             }
         ) {
@@ -137,13 +141,13 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             enterTransition = {
                 slideInHorizontally(
                     initialOffsetX = { fullWidth -> fullWidth },
-                    animationSpec = tween(300)
+                    animationSpec = tween(ANIMATION_TIME)
                 )
             },
             exitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> fullWidth },
-                    animationSpec = tween(300)
+                    animationSpec = tween(ANIMATION_TIME)
                 )
             }
         ) {
@@ -306,6 +310,7 @@ fun HomeContent(
     navController: NavController,
     innerPadding: PaddingValues = PaddingValues()
 ) {
+    val scope = rememberCoroutineScope()
     val updating by viewModel.updating.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
     var showTips by remember { mutableStateOf(true) }
@@ -359,11 +364,11 @@ fun HomeContent(
                 isRefreshing = isRefreshing,
                 onRefresh = {
                     isRefreshing = true
-                    viewModel.syncWeatherForAll {
-                        viewModel.updateAll {
-                            isRefreshing = false
-                            ToastManager.show(context, "刷新成功")
-                        }
+                    scope.launch {
+                        viewModel.syncWeatherForAll()
+                        viewModel.updateAll()
+                        isRefreshing = false
+                        ToastManager.show(context, "刷新成功")
                     }
                 },
                 contentAlignment = Alignment.TopCenter
@@ -394,6 +399,7 @@ fun HomeContent(
                     val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
                     val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
                     val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+                    val weatherIconType by viewModel.weatherIconType.collectAsState()
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
@@ -447,7 +453,7 @@ fun HomeContent(
                                                 parseHour(hourlyWeather?.fxTime),
                                                 style = MaterialTheme.typography.titleSmall
                                             )
-                                            QWeatherIcon(hourlyWeather?.icon ?: "qweather")
+                                            QWeatherIcon(hourlyWeather?.icon ?: "qweather", isFill = weatherIconType)
                                             Text(
                                                 "${hourlyWeather?.temp ?: "--"}°",
                                                 style = MaterialTheme.typography.bodyMedium
@@ -459,13 +465,18 @@ fun HomeContent(
                         }
                         item {
                             RoundedCornerCard {
-                                Column {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
                                     Text(
                                         "近日天气",
                                         style = MaterialTheme.typography.titleMedium
                                     )
                                     LazyRow(
-                                        modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(Size.ROUNDED_CORNER)),
+                                        horizontalArrangement = Arrangement.Center
                                     ) {
                                         items(dailyWeathers?.size ?: 0) { index ->
                                             val dailyWeather = dailyWeathers?.get(index)
@@ -492,7 +503,6 @@ fun HomeContent(
                                                     },
                                                     style = MaterialTheme.typography.bodySmall
                                                 )
-                                                val weatherIconType by viewModel.weatherIconType.collectAsState()
                                                 QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather", weatherIconType)
                                                 Text("${dailyWeather?.tempMax}°", style = MaterialTheme.typography.bodyMedium)
                                                 Text("${dailyWeather?.tempMin}°", style = MaterialTheme.typography.bodyMedium)

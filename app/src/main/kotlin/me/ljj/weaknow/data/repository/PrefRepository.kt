@@ -3,12 +3,12 @@ package me.ljj.weaknow.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import me.ljj.weaknow.R
-import me.ljj.weaknow.core.constant.Settings
+import me.ljj.weaknow.core.constant.Pref
+import me.ljj.weaknow.core.constant.Setting
 
 class PrefRepository(context: Context) {
     private val sharedPreferences: SharedPreferences = context.getSharedPreferences(
-        context.getString(R.string.pref_setting),
+        Pref.SETTING,
         Context.MODE_PRIVATE
     )
 
@@ -24,11 +24,31 @@ class PrefRepository(context: Context) {
 
     fun changeWeatherIconType(isFill: Boolean) {
         sharedPreferences.edit {
-            putBoolean(Settings.WeatherIconType.key, isFill)
+            putBoolean(Setting.WeatherIconType.key, isFill)
+        }
+    }
+
+    fun changeHourlyWeatherHours(hours: Int) {
+        sharedPreferences.edit {
+            putInt(Setting.HourlyWeatherHours.key, hours)
+        }
+    }
+
+    fun changeDailyWeatherDays(days: Int) {
+        sharedPreferences.edit {
+            putInt(Setting.DailyWeatherDays.key, days)
         }
     }
 
     fun getWeatherIconType(): Boolean {
-        return sharedPreferences.getBoolean(Settings.WeatherIconType.key, true)
+        return sharedPreferences.getBoolean(Setting.WeatherIconType.key, Setting.WeatherIconType.selection.default.value)
+    }
+
+    fun getHourlyWeatherHours(): Int {
+        return sharedPreferences.getInt(Setting.HourlyWeatherHours.key, Setting.HourlyWeatherHours.selection.default.value)
+    }
+
+    fun getDailyWeatherDays(): Int {
+        return sharedPreferences.getInt(Setting.DailyWeatherDays.key, Setting.DailyWeatherDays.selection.default.value)
     }
 }
