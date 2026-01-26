@@ -3,8 +3,5 @@
     <string name="app_name_zh">知风雨</string>
     <string name="app_name_en">WeaKnow</string>
     <string name="app_version_name">0.6.8</string>
-    <string name="package_name">me.ljj.weaknow</string>
-    <string name="cert_sha1">91:E6:23:B0:97:93:14:82:40:24:7A:D3:50:3B:59:A3:7C:E8:61:16</string>
-    <string name="amap_api_key">e05e61324c5a5c2c0bfad043c227d32f</string>
-    <string name="qweather_api_key">e2fde5091e7b485684da8b6aba7baf85</string>
+    <string name="amap_android_api_key">e05e61324c5a5c2c0bfad043c227d32f</string>
 </resources>

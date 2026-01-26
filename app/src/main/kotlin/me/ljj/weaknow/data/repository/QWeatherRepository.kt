@@ -1,5 +1,8 @@
 package me.ljj.weaknow.data.repository
 
+import me.ljj.weaknow.core.constant.Key.CERT_SHA1
+import me.ljj.weaknow.core.constant.Key.PACKAGE_NAME
+import me.ljj.weaknow.core.constant.Key.QWEATHER_API_KEY
 import me.ljj.weaknow.data.remote.client.QWeatherApiClient
 import me.ljj.weaknow.domain.model.CityLookupResponse
 import me.ljj.weaknow.domain.model.DailyWeatherResponse
@@ -7,12 +10,6 @@ import me.ljj.weaknow.domain.model.HourlyWeatherResponse
 import me.ljj.weaknow.domain.model.NowWeatherResponse
 
 class QWeatherRepository() {
-    companion object {
-        private const val QWEATHER_API_KEY = "e2fde5091e7b485684da8b6aba7baf85"
-        private const val PACKAGE_NAME = "me.ljj.weaknow"
-        private const val CERT_SHA1 = "91:E6:23:B0:97:93:14:82:40:24:7A:D3:50:3B:59:A3:7C:E8:61:16"
-    }
-
     private val apiService = QWeatherApiClient.apiService
 
     suspend fun getNowWeather(latitude: Double, longitude: Double): Result<NowWeatherResponse> {

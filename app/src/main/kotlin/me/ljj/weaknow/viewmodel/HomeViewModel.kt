@@ -18,6 +18,7 @@ import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.DatabaseRepository
 import me.ljj.weaknow.data.repository.PrefRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
+import me.ljj.weaknow.domain.model.AMapSearchResponse
 import me.ljj.weaknow.domain.model.Daily
 import me.ljj.weaknow.domain.model.Hourly
 import me.ljj.weaknow.domain.model.LookupLocation
@@ -261,6 +262,24 @@ class HomeViewModel(
             val result = aMapRepository.convertCoordinateToLocation(latitude, longitude)
             if (result.isSuccess && result.getOrNull()?.errorCode == 0) {
                 result.getOrNull()?.let { onSuccess.invoke(it) }
+            } else {
+                result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
+            }
+        }
+    }
+
+    fun searchKeyword(
+        keyword: String,
+        citylimit: String,
+        onSuccess: (AMapSearchResponse) -> Unit = {},
+        onFailure: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val result = aMapRepository.searchKeyword(keyword, citylimit)
+            if (result.isSuccess && result.getOrNull()?.status?.toInt() == 1) {
+                result.getOrNull()?.let {
+                    onSuccess.invoke(it)
+                }
             } else {
                 result.exceptionOrNull()?.message?.let { onFailure.invoke(it) }
             }

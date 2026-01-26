@@ -295,10 +295,24 @@ private fun SearchResultArea(
                             location.lat.toDouble(), location.lon.toDouble(),
                             onSuccess = { aMapLocation ->
                                 if (location.name != location.adm2) {
-                                    aMapLocation.district = location.name
+                                    // 区县精度
+                                    viewModel.searchKeyword(
+                                        location.name,
+                                        location.adm2,
+                                        onSuccess = { aMapSearchResponse ->
+                                            aMapLocation.district = aMapSearchResponse.pois.first().adname
+                                            saveSelectedLocation(context, viewModel, aMapLocation, false)
+                                            backToUserLocationScreen(navController)
+                                        },
+                                        onFailure = {
+                                            ToastManager.show(context, "获取详细位置信息失败")
+                                        }
+                                    )
+                                } else {
+                                    // 城市精度
+                                    saveSelectedLocation(context, viewModel, aMapLocation, false)
+                                    backToUserLocationScreen(navController)
                                 }
-                                saveSelectedLocation(context, viewModel, aMapLocation, false) // TODO 增加后缀
-                                backToUserLocationScreen(navController)
                             },
                             onFailure = {
                                 ToastManager.show(context, "获取位置信息失败")

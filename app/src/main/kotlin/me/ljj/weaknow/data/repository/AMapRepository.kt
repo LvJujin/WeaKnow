@@ -11,6 +11,9 @@ import com.amap.api.services.geocoder.GeocodeSearch
 import com.amap.api.services.geocoder.RegeocodeQuery
 import com.amap.api.services.geocoder.RegeocodeResult
 import kotlinx.coroutines.suspendCancellableCoroutine
+import me.ljj.weaknow.core.constant.Key
+import me.ljj.weaknow.data.remote.client.AMapApiClient
+import me.ljj.weaknow.domain.model.AMapSearchResponse
 import kotlin.coroutines.resume
 
 class AMapRepository(private val context: Context) {
@@ -22,6 +25,7 @@ class AMapRepository(private val context: Context) {
         isOnceLocation = true                                                       // 只定位一次
         httpTimeOut = 10000                                                         // 设置超时时间
     }
+    private val apiService = AMapApiClient.apiService
 
     init {
         locationClient.setLocationOption(locationOption)
@@ -81,6 +85,26 @@ class AMapRepository(private val context: Context) {
         continuation.invokeOnCancellation {
             // 高德地图 SDK 没有直接取消请求的方法，通过移除监听器来清理
             geocodeSearch.setOnGeocodeSearchListener(null)
+        }
+    }
+
+    suspend fun searchKeyword(keyword: String, citylimit: String): Result<AMapSearchResponse> {
+        return try {
+            val response = apiService.searchKeyword(
+                Key.AMAP_WEB_API_KEY,
+                keyword,
+                "区县级地名",
+                citylimit
+            )
+            if (response.isSuccessful) {
+                response.body()?.let { aMapSearchResponse ->
+                    Result.success(aMapSearchResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
     }
 }
