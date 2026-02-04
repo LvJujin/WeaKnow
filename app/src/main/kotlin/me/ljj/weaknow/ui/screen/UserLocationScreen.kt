@@ -254,6 +254,11 @@ fun LocationCard(
     nowWeather: Now?
 ) {
     RoundedCornerCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { coordinates ->
+                cardHeight.floatValue = coordinates.size.height.toFloat() },
+        color = MaterialTheme.colorScheme.primary,
         onClick = {
             viewModel.changeIndex(index)
             navController.navigate(Screen.Home.route) {
@@ -261,10 +266,6 @@ fun LocationCard(
                 popUpTo(Screen.UserLocation.route) { inclusive = true }
             }
         },
-        modifier = Modifier.onGloballyPositioned { coordinates ->
-            cardHeight.floatValue = coordinates.size.height.toFloat()
-        },
-        color = MaterialTheme.colorScheme.primary,
         content = {
             Row(
                 modifier = Modifier

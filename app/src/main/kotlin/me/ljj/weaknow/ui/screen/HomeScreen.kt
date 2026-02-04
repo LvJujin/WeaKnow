@@ -25,6 +25,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
@@ -33,6 +34,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -76,9 +78,14 @@ import me.ljj.weaknow.core.util.ResponseParser.parseIsDay
 import me.ljj.weaknow.core.util.ResponseParser.parseMonthDay
 import me.ljj.weaknow.core.util.ResponseParser.parseWeekDay
 import me.ljj.weaknow.core.util.ToastManager
+import me.ljj.weaknow.domain.model.Daily
+import me.ljj.weaknow.domain.model.Hourly
+import me.ljj.weaknow.domain.model.Now
+import me.ljj.weaknow.domain.model.UserLocation
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
+import me.ljj.weaknow.ui.component.VerticalCardGrid
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
 enum class Screen(val route: String) {
@@ -310,12 +317,8 @@ fun HomeContent(
     navController: NavController,
     innerPadding: PaddingValues = PaddingValues()
 ) {
-    val scope = rememberCoroutineScope()
     val updating by viewModel.updating.collectAsState()
-    var isRefreshing by remember { mutableStateOf(false) }
-    var showTips by remember { mutableStateOf(true) }
     val locations by viewModel.userLocationList.collectAsState()
-    val locationIndex by viewModel.index.collectAsState()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -360,161 +363,305 @@ fun HomeContent(
                 }
             }
         } else {
-            PullToRefreshBox(
-                isRefreshing = isRefreshing,
-                onRefresh = {
-                    isRefreshing = true
-                    scope.launch {
-                        viewModel.syncWeatherForAll()
-                        viewModel.updateAll()
-                        isRefreshing = false
-                        ToastManager.show(context, "刷新成功")
-                    }
-                },
-                contentAlignment = Alignment.TopCenter
+            WeatherArea(context, viewModel, locations)
+        }
+    }
+}
+
+@Composable
+fun WeatherArea(
+    context: Context,
+    viewModel: HomeViewModel,
+    locations: List<UserLocation>
+) {
+    val scope = rememberCoroutineScope()
+    val locationIndex by viewModel.index.collectAsState()
+    var isRefreshing by remember { mutableStateOf(false) }
+    var showTips by remember { mutableStateOf(true) }
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            isRefreshing = true
+            scope.launch {
+                viewModel.syncWeatherForAll()
+                viewModel.updateAll()
+                isRefreshing = false
+                ToastManager.show(context, "刷新成功")
+            }
+        },
+        contentAlignment = Alignment.TopCenter
+    ) {
+        val safeInitialPage = if (locations.isNotEmpty()) {
+            locationIndex.coerceIn(0, locations.size - 1)
+        } else { 0 }
+        val currentPage = viewModel.index.collectAsState()
+        val pagerState = rememberPagerState(
+            initialPage = safeInitialPage,
+            pageCount = { locations.size }
+        )
+        LaunchedEffect(pagerState) {
+            snapshotFlow { pagerState.currentPage }.collectLatest { page ->
+                if (page != currentPage.value && pagerState.isScrollInProgress) {
+                    viewModel.changeIndex(page)
+                }
+            }
+        }
+        LaunchedEffect(currentPage.value) {
+            if (currentPage.value != pagerState.currentPage) {
+                pagerState.scrollToPage(currentPage.value)
+            }
+        }
+        HorizontalPager(
+            state = pagerState
+        ) {
+            val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+            val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+            val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+            val weatherIconType by viewModel.weatherIconType.collectAsState()
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = Padding.AREA_INNER),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
-                val safeInitialPage = if (locations.isNotEmpty()) {
-                    locationIndex.coerceIn(0, locations.size - 1)
-                } else { 0 }
-                val currentPage = viewModel.index.collectAsState()
-                val pagerState = rememberPagerState(
-                    initialPage = safeInitialPage,
-                    pageCount = { locations.size }
-                )
-                LaunchedEffect(pagerState) {
-                    snapshotFlow { pagerState.currentPage }.collectLatest { page ->
-                        if (page != currentPage.value && pagerState.isScrollInProgress) {
-                            viewModel.changeIndex(page)
-                        }
+                item {
+                    NowWeatherForecast(nowWeather, dailyWeathers)
+                }
+                if (showTips) {
+                    item {
+                        Warning()
                     }
                 }
-                LaunchedEffect(currentPage.value) {
-                    if (currentPage.value != pagerState.currentPage) {
-                        pagerState.scrollToPage(currentPage.value)
-                    }
+                item {
+                    HourlyWeatherForecast(nowWeather, hourlyWeathers, weatherIconType)
                 }
-                HorizontalPager(
-                    state = pagerState
-                ) {
-                    val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-                    val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-                    val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-                    val weatherIconType by viewModel.weatherIconType.collectAsState()
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = Padding.AREA_INNER),
+                item {
+                    DailyWeatherForecast(dailyWeathers, weatherIconType)
+                }
+                item {
+                    TipsArea(viewModel, locations, locationIndex)
+                }
+                item {
+                    DataSourceStatement()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Warning() {
+    RoundedCornerCard(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = "提示",
+            style = MaterialTheme.typography.titleLarge
+        )
+    }
+}
+
+@Composable
+fun NowWeatherForecast(
+    nowWeather: Now?,
+    dailyWeathers: List<Daily>?
+) {
+    Column(
+        modifier = Modifier.padding(Padding.AREA_INNER),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            "${nowWeather?.temp}°",
+            fontSize = 64.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "最高${dailyWeathers?.get(0)?.tempMax}° 最低${dailyWeathers?.get(0)?.tempMin}°",
+            fontSize = 18.sp
+        )
+        Text(
+            "${nowWeather?.text}",
+            fontSize = 18.sp
+        )
+    }
+}
+
+@Composable
+fun HourlyWeatherForecast(
+    nowWeather: Now?,
+    hourlyWeathers: List<Hourly>?,
+    weatherIconType: Boolean
+) {
+    RoundedCornerCard(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+        ) {
+//            Row(
+//                modifier = Modifier.fillMaxWidth(),
+//            ) {
+//                Icon(Icons.Default.Notifications, contentDescription = "提醒")
+//
+//            }
+//            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            LazyRow(
+                modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+            ) {
+                item {
+                    Column(
+                        modifier = Modifier.width(64.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
                     ) {
-                        item {
-                            Column(
-                                modifier = Modifier.padding(Padding.AREA_INNER),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    "${nowWeather?.temp}°",
-                                    fontSize = 64.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    "最高${dailyWeathers?.get(0)?.tempMax}° 最低${dailyWeathers?.get(0)?.tempMin}°",
-                                    fontSize = 18.sp
-                                )
-                                Text(
-                                    "${nowWeather?.text}",
-                                    fontSize = 18.sp
-                                )
-                            }
-                        }
-                        if (showTips) {
-                            item {
-                                RoundedCornerCard {
-                                    Text(
-                                        text = "提示",
-                                        style = MaterialTheme.typography.titleLarge
-                                    )
-                                }
-                            }
-                        }
-                        item {
-                            RoundedCornerCard {
-                                LazyRow(
-                                    modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
-                                ) {
-                                    items(hourlyWeathers?.size ?: 0) { index ->
-                                        val hourlyWeather = hourlyWeathers?.get(index)
-                                        Column(
-                                            modifier = Modifier.width(64.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-                                        ) {
-                                            Text(
-                                                parseHour(hourlyWeather?.fxTime),
-                                                style = MaterialTheme.typography.titleSmall
-                                            )
-                                            QWeatherIcon(hourlyWeather?.icon ?: "qweather", isFill = weatherIconType)
-                                            Text(
-                                                "${hourlyWeather?.temp ?: "--"}°",
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        item {
-                            RoundedCornerCard {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        "近日天气",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                    LazyRow(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(Size.ROUNDED_CORNER)),
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        items(dailyWeathers?.size ?: 0) { index ->
-                                            val dailyWeather = dailyWeathers?.get(index)
-                                            Column(
-                                                modifier = Modifier.width(72.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-                                            ) {
-                                                val dateStr = dailyWeather?.fxDate
-                                                val isDay = parseIsDay(dailyWeather?.sunrise, dailyWeather?.sunset)
-                                                Text(
-                                                    parseWeekDay(dateStr),
-                                                    style = MaterialTheme.typography.titleMedium
-                                                )
-                                                Text(
-                                                    parseMonthDay(dateStr),
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                                Text(
-                                                    if (isDay) {
-                                                        dailyWeather?.textDay ?: ""
-                                                    } else {
-                                                        dailyWeather?.textNight ?: ""
-                                                    },
-                                                    style = MaterialTheme.typography.bodySmall
-                                                )
-                                                QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather", weatherIconType)
-                                                Text("${dailyWeather?.tempMax}°", style = MaterialTheme.typography.bodyMedium)
-                                                Text("${dailyWeather?.tempMin}°", style = MaterialTheme.typography.bodyMedium)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        Text(
+                            "现在",
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        QWeatherIcon(nowWeather?.icon ?: "qweather", isFill = weatherIconType)
+                        Text(
+                            "${nowWeather?.temp ?: "--"}°",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+                items(hourlyWeathers?.size ?: 0) { index ->
+                    val hourlyWeather = hourlyWeathers?.get(index)
+                    Column(
+                        modifier = Modifier.width(64.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                    ) {
+                        Text(
+                            parseHour(hourlyWeather?.fxTime),
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                        QWeatherIcon(hourlyWeather?.icon ?: "qweather", isFill = weatherIconType)
+                        Text(
+                            "${hourlyWeather?.temp ?: "--"}°",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun DailyWeatherForecast(
+    dailyWeathers: List<Daily>?,
+    weatherIconType: Boolean
+) {
+    RoundedCornerCard(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+        ) {
+            Text(
+                "近日天气",
+                style = MaterialTheme.typography.titleMedium
+            )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(Size.ROUNDED_CORNER)),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                items(dailyWeathers?.size ?: 0) { index ->
+                    val dailyWeather = dailyWeathers?.get(index)
+                    Column(
+                        modifier = Modifier.width(72.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                    ) {
+                        val dateStr = dailyWeather?.fxDate
+                        val isDay = parseIsDay(dailyWeather?.sunrise, dailyWeather?.sunset)
+                        Text(
+                            parseWeekDay(dateStr),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            parseMonthDay(dateStr),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            if (isDay) {
+                                dailyWeather?.textDay ?: ""
+                            } else {
+                                dailyWeather?.textNight ?: ""
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather", weatherIconType)
+                        Text("${dailyWeather?.tempMax}°", style = MaterialTheme.typography.bodyMedium)
+                        Text("${dailyWeather?.tempMin}°", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TipsArea(
+    viewModel: HomeViewModel,
+    locations: List<UserLocation>,
+    locationIndex: Int
+) {
+    val airQuality = viewModel.airQuality.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+    VerticalCardGrid {
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.Air, contentDescription = null)
+                    Text(
+                        "空气质量",
+                        style = MaterialTheme.typography.titleSmall
+                    )
+                }
+                Text(
+                    airQuality?.first?.first()?.category ?: "未知",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Text(
+                    airQuality?.first?.first()?.aqiDisplay ?: "--",
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    airQuality?.first?.first()?.health?.advice?.sensitivePopulation ?: "无建议",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun DataSourceStatement() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(Padding.LOCATION_CARD_INNER),
+        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("数据由 ")
+            QWeatherIcon("qweather")
+            Text("和风天气 提供")
         }
     }
 }

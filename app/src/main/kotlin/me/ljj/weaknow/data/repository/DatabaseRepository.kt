@@ -9,4 +9,5 @@ class DatabaseRepository(
     fun nowDao() = database.nowDao()
     fun hourlyDao() = database.hourlyDao()
     fun dailyDao() = database.dailyDao()
+    fun airQualityDao() = database.airQualityDao()
 }

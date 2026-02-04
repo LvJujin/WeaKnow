@@ -8,8 +8,8 @@ data class LocationEntity(
     @PrimaryKey val id: Int,
     val name: String,
     val isDefault: Boolean = false,
-    val latitude: Double,
     val longitude: Double,
+    val latitude: Double,
     val province: String,
     val city: String,
     val district: String = ""

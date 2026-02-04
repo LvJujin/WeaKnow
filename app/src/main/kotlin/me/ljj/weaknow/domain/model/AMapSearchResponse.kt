@@ -6,12 +6,19 @@ data class AMapSearchResponse(
     val infocode: String,
     val count: String,
     val suggestion: Suggestion,
-    val pois: List<Poi>
+    val pois: List<Poi> = emptyList()
 )
 
 data class Suggestion(
-    val keywords: List<String>,
-    val cities: List<String>
+    val keywords: List<String> = emptyList(),
+    val cities: List<City> = emptyList()
+)
+
+data class City(
+    val name: String,
+    val num: List<String>,
+    val citycode: String,
+    val adcode: String
 )
 
 data class Poi(

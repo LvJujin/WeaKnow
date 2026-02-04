@@ -1,5 +1,6 @@
 package me.ljj.weaknow.data.remote.api
 
+import me.ljj.weaknow.domain.model.AirQualityResponse
 import me.ljj.weaknow.domain.model.CityLookupResponse
 import me.ljj.weaknow.domain.model.DailyWeatherResponse
 import me.ljj.weaknow.domain.model.HourlyWeatherResponse
@@ -46,4 +47,13 @@ interface QWeatherApiService {
         @Query("number") number: Int,
         @Query("lang") lang: String
     ): Response<CityLookupResponse>
+
+    @GET("/airquality/v1/current/{latitude}/{longitude}")
+    suspend fun getAirQuality(
+        @Header("X-QW-Api-Key") apiKey: String,
+        @Header("X-Android-Package-Name") packageName: String,
+        @Header("X-Android-Cert") cert: String,
+        @Path("longitude") longitude: Double,
+        @Path("latitude") latitude: Double
+    ): Response<AirQualityResponse>
 }

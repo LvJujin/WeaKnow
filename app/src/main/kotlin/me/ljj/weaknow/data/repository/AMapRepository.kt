@@ -54,7 +54,7 @@ class AMapRepository(private val context: Context) {
         }
     }
 
-    suspend fun convertCoordinateToLocation(latitude: Double, longitude: Double): Result<AMapLocation> =
+    suspend fun convertCoordinateToLocation(longitude: Double, latitude: Double): Result<AMapLocation> =
     suspendCancellableCoroutine { continuation ->
         val geocodeSearch = GeocodeSearch(context)
         val listener = object : GeocodeSearch.OnGeocodeSearchListener {
@@ -64,8 +64,8 @@ class AMapRepository(private val context: Context) {
                     val location = AMapLocation("amap").apply {
                         this.adCode = regeocodeAddress.adCode
                         this.cityCode = regeocodeAddress.cityCode
-                        this.latitude = latitude
                         this.longitude = longitude
+                        this.latitude = latitude
                         this.province = regeocodeAddress.province
                         this.city = regeocodeAddress.city
                         this.district = ""

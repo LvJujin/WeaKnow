@@ -1,6 +1,7 @@
 package me.ljj.weaknow.ui.screen
 
 import android.content.Context
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -292,7 +293,7 @@ private fun SearchResultArea(
                         icon = null
                     ) {
                         viewModel.convertCoordinateToLocation(
-                            location.lat.toDouble(), location.lon.toDouble(),
+                            location.lon.toDouble(), location.lat.toDouble(),
                             onSuccess = { aMapLocation ->
                                 if (location.name != location.adm2) {
                                     // 区县精度
@@ -300,12 +301,16 @@ private fun SearchResultArea(
                                         location.name,
                                         location.adm2,
                                         onSuccess = { aMapSearchResponse ->
-                                            aMapLocation.district = aMapSearchResponse.pois.first().adname
+                                            if (aMapSearchResponse.pois.isNotEmpty()) {
+                                                aMapLocation.district = aMapSearchResponse.pois.first { it.cityname.contains(location.adm2) }.adname
+                                            } else {
+                                                Toast.makeText(context, "无法获取区县名称，使用城市名称：${aMapLocation.city}", Toast.LENGTH_SHORT).show()
+                                            }
                                             saveSelectedLocation(context, viewModel, aMapLocation, false)
                                             backToUserLocationScreen(navController)
                                         },
                                         onFailure = {
-                                            ToastManager.show(context, "获取详细位置信息失败")
+                                            Toast.makeText(context, "获取详细位置信息失败", Toast.LENGTH_SHORT).show()
                                         }
                                     )
                                 } else {
@@ -313,11 +318,10 @@ private fun SearchResultArea(
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
                                     backToUserLocationScreen(navController)
                                 }
-                            },
-                            onFailure = {
-                                ToastManager.show(context, "获取位置信息失败")
                             }
-                        )
+                        ) {
+                            Toast.makeText(context, "获取位置信息失败", Toast.LENGTH_SHORT).show()
+                        }
                     }
                     if (index != lookupResult.lastIndex) {
                         SettingDivider()
@@ -376,23 +380,22 @@ private fun RecommendedCityArea(
                                     backToUserLocationScreen(navController)
                                 },
                                 onFailure = { _ ->
-                                    ToastManager.show(context, "获取位置信息失败")
+                                    Toast.makeText(context, "获取位置信息失败", Toast.LENGTH_SHORT).show()
                                 }
                             )
                         }
                         else -> {
-                            val lat = city.latitude
                             val lng = city.longitude
+                            val lat = city.latitude
                             viewModel.convertCoordinateToLocation(
-                                lat, lng,
+                                lng, lat,
                                 onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
                                     backToUserLocationScreen(navController)
-                                },
-                                onFailure = {
-                                    ToastManager.show(context, "获取位置信息失败")
                                 }
-                            )
+                            ) {
+                                Toast.makeText(context, "获取位置信息失败", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 }
@@ -412,14 +415,14 @@ private fun saveSelectedLocation(
     val name = if (!location.district.isNullOrBlank()) location.district else location.city
     val entity = LocationEntity(
         id, name, isDefault,
-        location.latitude, location.longitude,
+        location.longitude, location.latitude,
         location.province, location.city, location.district
     )
     viewModel.saveLocation(entity) { result ->
         if (result) {
             ToastManager.show(context, "所在地保存成功")
         } else {
-            ToastManager.show(context, "已有相同的所在地")
+            Toast.makeText(context, "已有相同的所在地", Toast.LENGTH_SHORT).show()
         }
     }
 }

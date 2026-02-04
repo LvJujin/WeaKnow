@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -23,18 +22,24 @@ import me.ljj.weaknow.core.constant.Size
 fun RoundedCornerCard(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary.copy(Alpha.CARD),
+    clickable: Boolean = false,
     onClick: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = modifier
-            .fillMaxWidth()
             .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
             .background(color)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = LocalIndication.current,
-                onClick = onClick
+            .then(
+                if (clickable) {
+                    Modifier.clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = LocalIndication.current,
+                        onClick = onClick
+                    )
+                } else {
+                    Modifier
+                }
             )
             .padding(Padding.CARD_INNER),
         contentAlignment = Alignment.Center

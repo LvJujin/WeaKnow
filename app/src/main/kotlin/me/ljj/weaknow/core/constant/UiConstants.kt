@@ -13,7 +13,7 @@ object Alpha {
 object Padding {
     val AREA_INNER = 12.dp
     val LOCATION_CARD_INNER = 18.dp
-    val CARD_INNER = 8.dp
+    val CARD_INNER = 10.dp
     val WIDGET_INNER = 8.dp
     val CARD_BETWEEN = 12.dp
     val WIDGET_BETWEEN = 8.dp

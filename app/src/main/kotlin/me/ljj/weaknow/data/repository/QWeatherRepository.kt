@@ -4,6 +4,7 @@ import me.ljj.weaknow.core.constant.Key.CERT_SHA1
 import me.ljj.weaknow.core.constant.Key.PACKAGE_NAME
 import me.ljj.weaknow.core.constant.Key.QWEATHER_API_KEY
 import me.ljj.weaknow.data.remote.client.QWeatherApiClient
+import me.ljj.weaknow.domain.model.AirQualityResponse
 import me.ljj.weaknow.domain.model.CityLookupResponse
 import me.ljj.weaknow.domain.model.DailyWeatherResponse
 import me.ljj.weaknow.domain.model.HourlyWeatherResponse
@@ -12,7 +13,7 @@ import me.ljj.weaknow.domain.model.NowWeatherResponse
 class QWeatherRepository() {
     private val apiService = QWeatherApiClient.apiService
 
-    suspend fun getNowWeather(latitude: Double, longitude: Double): Result<NowWeatherResponse> {
+    suspend fun getNowWeather(longitude: Double, latitude: Double): Result<NowWeatherResponse> {
         return try {
             val location = "$longitude,$latitude"
             val response = apiService.getNowWeather(
@@ -33,7 +34,7 @@ class QWeatherRepository() {
         }
     }
 
-    suspend fun getDailyWeather(days: Int, latitude: Double, longitude: Double): Result<DailyWeatherResponse> {
+    suspend fun getDailyWeather(days: Int, longitude: Double, latitude: Double): Result<DailyWeatherResponse> {
         return try {
             val location = "$longitude,$latitude"
             val response = apiService.getDailyWeather(
@@ -55,7 +56,7 @@ class QWeatherRepository() {
         }
     }
 
-    suspend fun getHourlyWeather(hours: Int, latitude: Double, longitude: Double): Result<HourlyWeatherResponse> {
+    suspend fun getHourlyWeather(hours: Int, longitude: Double, latitude: Double): Result<HourlyWeatherResponse> {
         return try {
             val location = "$longitude,$latitude"
             val response = apiService.getHourlyWeather(
@@ -90,6 +91,27 @@ class QWeatherRepository() {
             if (response.isSuccessful) {
                 response.body()?.let { cityLookupResponse ->
                     Result.success(cityLookupResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getAirQuality(longitude: Double, latitude: Double): Result<AirQualityResponse> {
+        return try {
+            val response = apiService.getAirQuality(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                longitude,
+                latitude
+            )
+            if (response.isSuccessful) {
+                response.body()?.let { airQualityResponse ->
+                    Result.success(airQualityResponse)
                 } ?: Result.failure(Exception("空白的响应"))
             } else {
                 Result.failure(Exception("API错误: ${response.code()}"))

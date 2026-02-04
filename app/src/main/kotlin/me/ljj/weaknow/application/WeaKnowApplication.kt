@@ -9,13 +9,16 @@ import java.util.Date
 import java.util.Locale
 
 class WeaKnowApplication : Application() {
+    val startTime = System.currentTimeMillis()
+
     override fun onCreate() {
-        val startTime = System.currentTimeMillis()
         super.onCreate()
         Log.d(
-            TAG, "WeaKnowApplication启动时间：" +
-                    "${SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.getDefault())
-                        .format(Date(startTime))}"
+            TAG, "WeaKnowApplication启动时间：" + "\n" +
+                    "${SimpleDateFormat(
+                        "yyyy-MM-dd HH:mm:ss.SSS",
+                        Locale.getDefault()
+                    ).format(Date(startTime))}"
         )
         initAMap()
     }

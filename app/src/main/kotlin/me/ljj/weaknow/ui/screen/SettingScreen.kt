@@ -43,10 +43,12 @@ fun SettingScreen(
                 titleContentConstraintType = TitleContentConstraintType.START,
                 leftContent = {
                     IconButton(
-                        onClick = { navController.navigate(Screen.Home.route) {
-                            launchSingleTop = true
-                            popUpTo(Screen.Setting.route) { inclusive = true }
-                        } },
+                        onClick = {
+                            navController.navigate(Screen.Home.route) {
+                                launchSingleTop = true
+                                popUpTo(Screen.Setting.route) { inclusive = true }
+                            }
+                        },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
@@ -66,13 +68,12 @@ fun SettingScreen(
             )
         }
     ) { innerPadding ->
-        SettingContent(context, viewModel, innerPadding)
+        SettingContent(viewModel, innerPadding)
     }
 }
 
 @Composable
 private fun SettingContent(
-    context: Context,
     viewModel: HomeViewModel,
     innerPadding: PaddingValues
 ) {

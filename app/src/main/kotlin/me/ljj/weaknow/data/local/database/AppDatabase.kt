@@ -5,10 +5,13 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import me.ljj.weaknow.data.local.dao.AirQualityDao
 import me.ljj.weaknow.data.local.dao.DailyDao
 import me.ljj.weaknow.data.local.dao.HourlyDao
 import me.ljj.weaknow.data.local.dao.LocationDao
 import me.ljj.weaknow.data.local.dao.NowDao
+import me.ljj.weaknow.data.local.entity.AirQualityConverters
+import me.ljj.weaknow.data.local.entity.AirQualityEntity
 import me.ljj.weaknow.data.local.entity.DailyConverters
 import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyConverters
@@ -17,11 +20,11 @@ import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.data.local.entity.NowEntity
 
 @Database(
-    entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class],
-    version = 2,
+    entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class, AirQualityEntity::class],
+    version = 4,
     exportSchema = false
 )
-@TypeConverters(HourlyConverters::class, DailyConverters::class)
+@TypeConverters(HourlyConverters::class, DailyConverters::class, AirQualityConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
@@ -45,4 +48,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun nowDao(): NowDao
     abstract fun hourlyDao(): HourlyDao
     abstract fun dailyDao(): DailyDao
+    abstract fun airQualityDao(): AirQualityDao
 }
