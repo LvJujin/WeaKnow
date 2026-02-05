@@ -10,4 +10,5 @@ class DatabaseRepository(
     fun hourlyDao() = database.hourlyDao()
     fun dailyDao() = database.dailyDao()
     fun airQualityDao() = database.airQualityDao()
+    fun weatherIndexDao() = database.weatherIndexDao()
 }

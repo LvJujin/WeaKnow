@@ -1,6 +1,6 @@
 package me.ljj.weaknow.data.remote.api
 
-import me.ljj.weaknow.domain.model.AMapSearchResponse
+import me.ljj.weaknow.domain.response.AMapSearchResponse
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Query

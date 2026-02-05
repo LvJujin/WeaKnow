@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import me.ljj.weaknow.domain.model.Hourly
+import me.ljj.weaknow.domain.response.Hourly
 
 @Entity(tableName = "hourly")
 data class HourlyEntity(

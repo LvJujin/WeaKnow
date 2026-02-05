@@ -1,4 +1,14 @@
-package me.ljj.weaknow.domain.model
+package me.ljj.weaknow.domain.response
+
+import me.ljj.weaknow.domain.model.Refer
+
+data class DailyWeatherResponse(
+    val code: String,
+    val updateTime: String,
+    val fxLink: String,
+    val daily: List<Daily>,
+    val refer: Refer
+)
 
 /**
  * 每日天气

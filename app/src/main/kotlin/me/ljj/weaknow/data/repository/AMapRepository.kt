@@ -13,7 +13,7 @@ import com.amap.api.services.geocoder.RegeocodeResult
 import kotlinx.coroutines.suspendCancellableCoroutine
 import me.ljj.weaknow.core.constant.Key
 import me.ljj.weaknow.data.remote.client.AMapApiClient
-import me.ljj.weaknow.domain.model.AMapSearchResponse
+import me.ljj.weaknow.domain.response.AMapSearchResponse
 import kotlin.coroutines.resume
 
 class AMapRepository(private val context: Context) {

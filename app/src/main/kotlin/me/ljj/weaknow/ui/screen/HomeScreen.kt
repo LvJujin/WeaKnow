@@ -21,14 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Circle
+import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -73,19 +77,21 @@ import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
-import me.ljj.weaknow.core.util.ResponseParser.parseHour
-import me.ljj.weaknow.core.util.ResponseParser.parseIsDay
-import me.ljj.weaknow.core.util.ResponseParser.parseMonthDay
-import me.ljj.weaknow.core.util.ResponseParser.parseWeekDay
+import me.ljj.weaknow.core.util.Judge.generateFeelsLikeAdvice
+import me.ljj.weaknow.core.util.Judge.parseHour
+import me.ljj.weaknow.core.util.Judge.parseIsDay
+import me.ljj.weaknow.core.util.Judge.parseMonthDay
+import me.ljj.weaknow.core.util.Judge.parseWeekDay
 import me.ljj.weaknow.core.util.ToastManager
-import me.ljj.weaknow.domain.model.Daily
-import me.ljj.weaknow.domain.model.Hourly
-import me.ljj.weaknow.domain.model.Now
 import me.ljj.weaknow.domain.model.UserLocation
+import me.ljj.weaknow.domain.response.Daily
+import me.ljj.weaknow.domain.response.Hourly
+import me.ljj.weaknow.domain.response.Now
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.ui.component.VerticalCardGrid
+import me.ljj.weaknow.ui.component.WeatherIndexLayout
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
 enum class Screen(val route: String) {
@@ -412,7 +418,11 @@ fun WeatherArea(
             }
         }
         HorizontalPager(
-            state = pagerState
+            state = pagerState,
+            flingBehavior = PagerDefaults.flingBehavior(
+                state = pagerState,
+                snapPositionalThreshold = 0.3f
+            )
         ) {
             val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
             val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
@@ -615,34 +625,45 @@ fun TipsArea(
     locationIndex: Int
 ) {
     val airQuality = viewModel.airQuality.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+    val uvIndex = viewModel.uvIndex.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+    val now = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
     VerticalCardGrid {
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Default.Air, contentDescription = null)
-                    Text(
-                        "空气质量",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-                Text(
-                    airQuality?.first?.first()?.category ?: "未知",
-                    style = MaterialTheme.typography.headlineMedium
-                )
-                Text(
-                    airQuality?.first?.first()?.aqiDisplay ?: "--",
-                    style = MaterialTheme.typography.bodyLarge
-                )
-                Text(
-                    airQuality?.first?.first()?.health?.advice?.sensitivePopulation ?: "无建议",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
+            WeatherIndexLayout(
+                Icons.Default.Cloud,
+                "空气质量",
+                airQuality?.first?.first()?.category ?: "未知",
+                airQuality?.first?.first()?.aqiDisplay ?: "--",
+                airQuality?.first?.first()?.health?.advice?.generalPopulation ?: "无建议"
+            )
+        }
+        item {
+            val nowUvIndex = uvIndex?.minByOrNull { it.date }
+            WeatherIndexLayout(
+                Icons.Default.WbSunny,
+                "紫外线指数",
+                nowUvIndex?.category ?: "未知",
+                nowUvIndex?.level ?: "-",
+                nowUvIndex?.text ?: "无建议"
+            )
+        }
+        item {
+            WeatherIndexLayout(
+                Icons.Default.Thermostat,
+                "体感温度",
+                "${now?.feelsLike ?: "--"}°",
+                "实际气温：${now?.temp}°",
+                generateFeelsLikeAdvice(now?.feelsLike, now?.temp)
+            )
+        }
+        item {
+            WeatherIndexLayout(
+                Icons.Default.Air,
+                "风",
+                "",
+                "",
+                ""
+            )
         }
     }
 }

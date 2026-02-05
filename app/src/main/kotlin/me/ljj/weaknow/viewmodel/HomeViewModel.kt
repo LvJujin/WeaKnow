@@ -15,18 +15,21 @@ import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyEntity
 import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.data.local.entity.NowEntity
+import me.ljj.weaknow.data.local.entity.WeatherIndexEntity
 import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.DatabaseRepository
 import me.ljj.weaknow.data.repository.PrefRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
-import me.ljj.weaknow.domain.model.AMapSearchResponse
-import me.ljj.weaknow.domain.model.AirQualityIndex
-import me.ljj.weaknow.domain.model.Daily
-import me.ljj.weaknow.domain.model.Hourly
+import me.ljj.weaknow.domain.response.AMapSearchResponse
+import me.ljj.weaknow.domain.response.AirQualityIndex
+import me.ljj.weaknow.domain.response.Daily
+import me.ljj.weaknow.domain.response.Hourly
 import me.ljj.weaknow.domain.model.LookupLocation
-import me.ljj.weaknow.domain.model.Now
-import me.ljj.weaknow.domain.model.Pollutant
+import me.ljj.weaknow.domain.response.Now
+import me.ljj.weaknow.domain.response.Pollutant
 import me.ljj.weaknow.domain.model.UserLocation
+import me.ljj.weaknow.domain.response.WeatherIndexDaily
+import me.ljj.weaknow.domain.response.WeatherIndexType
 
 class HomeViewModel(
     private val qWeatherRepository: QWeatherRepository,
@@ -49,6 +52,8 @@ class HomeViewModel(
     val hourlyWeathers: StateFlow<Map<Int, List<Hourly>>> = _hourlyWeathers
     private val _airQuality = MutableStateFlow<Map<Int, Pair<List<AirQualityIndex>, List<Pollutant>>>>(emptyMap())
     val airQuality: StateFlow<Map<Int, Pair<List<AirQualityIndex>, List<Pollutant>>>> = _airQuality
+    private val _uvIndex = MutableStateFlow<Map<Int, List<WeatherIndexDaily>>>(emptyMap())
+    val uvIndex: StateFlow<Map<Int, List<WeatherIndexDaily>>> = _uvIndex
     private val _lookupResult = MutableStateFlow<List<LookupLocation>>(emptyList())
     val lookupResult: StateFlow<List<LookupLocation>> = _lookupResult
     // 设置属性
@@ -117,6 +122,7 @@ class HomeViewModel(
             val newHourlyMap = mutableMapOf<Int, List<Hourly>>()
             val newDailyMap = mutableMapOf<Int, List<Daily>>()
             val newAirQualityMap = mutableMapOf<Int, Pair<List<AirQualityIndex>, List<Pollutant>>>()
+            val newUvIndexMap = mutableMapOf<Int, List<WeatherIndexDaily>>()
             userLocationList?.forEachIndexed { index, location ->
                 try {
                     val now = databaseRepository.nowDao().getNowByLocationId(location.id)?.now
@@ -134,10 +140,12 @@ class HomeViewModel(
                     val airQuality = databaseRepository.airQualityDao().getAirQualityByLocationId(location.id)
                     if (airQuality != null) {
                         newAirQualityMap[index] = Pair(
-                            airQuality.indexes ?: emptyList(),
-                            airQuality.pollutants ?: emptyList()
+                            airQuality.indexes,
+                            airQuality.pollutants
                         )
                     }
+                    val uvIndex = databaseRepository.weatherIndexDao().getWeatherIndexByLocationIdAndType(location.id, WeatherIndexType.UV.value)
+                    newUvIndexMap[index] = uvIndex.daily
                 } catch (e: Exception) {
                     Log.d(TAG, "获取位置 ${location.name} 天气失败: ${e.message}")
                 }
@@ -151,6 +159,7 @@ class HomeViewModel(
             _hourlyWeathers.value = newHourlyMap
             _dailyWeathers.value = newDailyMap
             _airQuality.value = newAirQualityMap
+            _uvIndex.value = newUvIndexMap
         } catch (e: Exception) {
             Log.d(TAG, "更新所在地及其天气失败: ${e.message}")
         }
@@ -306,6 +315,7 @@ class HomeViewModel(
         locations?.forEach {
             syncWeatherForLocation(it.id)
             syncAirQualityForLocation(it.id)
+            syncUvIndexForLocation(it.id)
         }
     }
 
@@ -344,6 +354,43 @@ class HomeViewModel(
             }
         } else {
             Log.d(TAG, "syncAirQualityForLocation：位置不存在")
+        }
+    }
+
+    private suspend fun syncUvIndexForLocation(
+        locationId: Int,
+        onComplete: (List<WeatherIndexDaily>) -> Unit = {}
+    ) {
+        val location = databaseRepository.locationDao().getLocationById(locationId)
+        if (location != null) {
+            try {
+                val weatherIndexResponse = qWeatherRepository.getWeatherIndices(
+                    1, // TODO 本地持久化
+                    location.longitude,
+                    location.latitude,
+                    setOf(WeatherIndexType.UV.value)
+                )
+                if (weatherIndexResponse.isSuccess && weatherIndexResponse.getOrNull()?.code?.toInt() == 200) {
+                    val uvIndexDailies = weatherIndexResponse.getOrNull()?.daily?.filter {it.type == "${WeatherIndexType.UV.value}"}
+                    if (uvIndexDailies != null && uvIndexDailies.isNotEmpty()) {
+                        val result = databaseRepository.weatherIndexDao().insertWeatherIndex(
+                            WeatherIndexEntity(locationId, WeatherIndexType.UV.value, uvIndexDailies)
+                        )
+                        if (result <= 0) {
+                            Log.d(TAG, "同步${location.name}的紫外线指数失败：插入数据库失败")
+                        }
+                        onComplete(uvIndexDailies)
+                    } else {
+                        Log.w(TAG, "同步${location.name}的紫外线指数失败：响应无紫外线指数数据")
+                    }
+                } else {
+                    Log.w(TAG, "同步${location.name}的紫外线指数失败：响应状态${weatherIndexResponse.isSuccess}，错误码${weatherIndexResponse.getOrNull()?.code}")
+                }
+            }  catch (e: Exception) {
+                Log.w(TAG, "同步${location.name}的紫外线指数失败：${e.message}")
+            }
+        } else {
+            Log.d(TAG, "syncUvIndexForLocation：位置不存在")
         }
     }
 

@@ -5,7 +5,7 @@ import java.time.LocalTime
 import java.util.Calendar
 import java.util.Locale
 
-object ResponseParser {
+object Judge {
     fun parseHour(timeStr: String?): String {
         return if (timeStr != null) {
             try {
@@ -76,6 +76,23 @@ object ResponseParser {
             }
         } catch (_: Exception) {
             ""
+        }
+    }
+
+    fun generateFeelsLikeAdvice(feelsLike: String?, temp: String?): String {
+        if (feelsLike == null || temp == null) return "无建议"
+        return try {
+            val feels = feelsLike.toDouble()
+            val actual = temp.toDouble()
+            val diff = feels - actual
+            when {
+                feels >= 30 -> if (diff > 3) "体感更热，注意防暑" else "天气炎热，注意防晒"
+                feels >= 20 -> if (diff > 3) "体感偏热" else if (diff < -3) "体感偏凉" else "天气舒适"
+                feels >= 10 -> if (diff < -3) "体感更凉，注意加衣" else "天气凉爽"
+                else -> if (diff < -3) "体感更冷，加强保暖" else "天气寒冷"
+            }
+        } catch (_: Exception) {
+            "无建议"
         }
     }
 }

@@ -1,4 +1,4 @@
-package me.ljj.weaknow.ui.component
+package me.ljj.weaknow.ui.dialog
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +8,8 @@ import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import me.ljj.weaknow.domain.model.Selection
+import me.ljj.weaknow.ui.component.SettingDivider
+import me.ljj.weaknow.ui.component.SettingItem
 import me.ljj.weaknow.ui.component.base.BaseDialog
 
 class SelectionDialog<T>(
@@ -22,7 +24,7 @@ class SelectionDialog<T>(
     override fun Content() {
         val options = selection.options
         LazyColumn(
-            modifier = Modifier
+            modifier = Modifier.Companion
                 .fillMaxWidth()
         ) {
             items(options.size) { index ->

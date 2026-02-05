@@ -1,10 +1,11 @@
 package me.ljj.weaknow.data.remote.api
 
-import me.ljj.weaknow.domain.model.AirQualityResponse
-import me.ljj.weaknow.domain.model.CityLookupResponse
-import me.ljj.weaknow.domain.model.DailyWeatherResponse
-import me.ljj.weaknow.domain.model.HourlyWeatherResponse
-import me.ljj.weaknow.domain.model.NowWeatherResponse
+import me.ljj.weaknow.domain.response.AirQualityResponse
+import me.ljj.weaknow.domain.response.CityLookupResponse
+import me.ljj.weaknow.domain.response.DailyWeatherResponse
+import me.ljj.weaknow.domain.response.HourlyWeatherResponse
+import me.ljj.weaknow.domain.response.NowWeatherResponse
+import me.ljj.weaknow.domain.response.WeatherIndexResponse
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -56,4 +57,14 @@ interface QWeatherApiService {
         @Path("longitude") longitude: Double,
         @Path("latitude") latitude: Double
     ): Response<AirQualityResponse>
+
+    @GET("/v7/indices/{days}")
+    suspend fun getWeatherIndices(
+        @Header("X-QW-Api-Key") apiKey: String,
+        @Header("X-Android-Package-Name") packageName: String,
+        @Header("X-Android-Cert") cert: String,
+        @Path("days") days: String = "1d",
+        @Query("location") location: String,
+        @Query("type") type: String
+    ): Response<WeatherIndexResponse>
 }

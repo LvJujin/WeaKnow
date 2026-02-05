@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.util.ToastManager
-import me.ljj.weaknow.domain.model.Now
+import me.ljj.weaknow.domain.response.Now
 import me.ljj.weaknow.domain.model.UserLocation
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.SwipeableContainer

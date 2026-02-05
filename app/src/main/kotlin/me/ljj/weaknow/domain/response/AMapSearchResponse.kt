@@ -1,4 +1,4 @@
-package me.ljj.weaknow.domain.model
+package me.ljj.weaknow.domain.response
 
 data class AMapSearchResponse(
     val status: String,

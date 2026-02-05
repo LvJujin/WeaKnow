@@ -5,10 +5,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
+import me.ljj.weaknow.core.constant.Size
 
 @Composable
 fun QWeatherIcon(iconNode: String, isFill: Boolean = false) {
@@ -22,6 +22,6 @@ fun QWeatherIcon(iconNode: String, isFill: Boolean = false) {
     Icon(
         painter = painter,
         contentDescription = "天气图标",
-        modifier = Modifier.size(16.dp)
+        modifier = Modifier.size(Size.ICON)
     )
 }

@@ -23,7 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Setting
-import me.ljj.weaknow.ui.component.SelectionDialog
+import me.ljj.weaknow.ui.dialog.SelectionDialog
 import me.ljj.weaknow.ui.component.SettingCategory
 import me.ljj.weaknow.ui.component.SettingItem
 import me.ljj.weaknow.ui.component.TitleContentConstraintType

@@ -4,11 +4,12 @@ import me.ljj.weaknow.core.constant.Key.CERT_SHA1
 import me.ljj.weaknow.core.constant.Key.PACKAGE_NAME
 import me.ljj.weaknow.core.constant.Key.QWEATHER_API_KEY
 import me.ljj.weaknow.data.remote.client.QWeatherApiClient
-import me.ljj.weaknow.domain.model.AirQualityResponse
-import me.ljj.weaknow.domain.model.CityLookupResponse
-import me.ljj.weaknow.domain.model.DailyWeatherResponse
-import me.ljj.weaknow.domain.model.HourlyWeatherResponse
-import me.ljj.weaknow.domain.model.NowWeatherResponse
+import me.ljj.weaknow.domain.response.AirQualityResponse
+import me.ljj.weaknow.domain.response.CityLookupResponse
+import me.ljj.weaknow.domain.response.DailyWeatherResponse
+import me.ljj.weaknow.domain.response.HourlyWeatherResponse
+import me.ljj.weaknow.domain.response.NowWeatherResponse
+import me.ljj.weaknow.domain.response.WeatherIndexResponse
 
 class QWeatherRepository() {
     private val apiService = QWeatherApiClient.apiService
@@ -112,6 +113,28 @@ class QWeatherRepository() {
             if (response.isSuccessful) {
                 response.body()?.let { airQualityResponse ->
                     Result.success(airQualityResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getWeatherIndices(days: Int, longitude: Double, latitude: Double, type: Set<Int>): Result<WeatherIndexResponse> {
+        return try {
+            val response = apiService.getWeatherIndices(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                "${days}d",
+                "${longitude},${latitude}",
+                type.joinToString(",")
+            )
+            if (response.isSuccessful) {
+                response.body()?.let { weatherIndexResponse ->
+                    Result.success(weatherIndexResponse)
                 } ?: Result.failure(Exception("空白的响应"))
             } else {
                 Result.failure(Exception("API错误: ${response.code()}"))

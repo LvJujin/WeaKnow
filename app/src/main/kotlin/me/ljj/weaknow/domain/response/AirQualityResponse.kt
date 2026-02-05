@@ -1,10 +1,10 @@
-package me.ljj.weaknow.domain.model
+package me.ljj.weaknow.domain.response
 
 data class AirQualityResponse(
-    val metadata: Metadata? = null,
-    val indexes: List<AirQualityIndex>? = null,
-    val pollutants: List<Pollutant>? = null,
-    val stations: List<Station>? = null
+    val metadata: Metadata,
+    val indexes: List<AirQualityIndex> = emptyList(),
+    val pollutants: List<Pollutant> = emptyList(),
+    val stations: List<Station> = emptyList()
 )
 
 data class Metadata(
@@ -16,11 +16,11 @@ data class AirQualityIndex(
     val name: String,
     val aqi: Double,
     val aqiDisplay: String,
-    val level: Int?,
-    val category: String?,
+    val level: String = "",
+    val category: String = "",
     val color: Color,
-    val primaryPollutant: PrimaryPollutant?,
-    val health: HealthInfo?
+    val primaryPollutant: PrimaryPollutant,
+    val health: HealthInfo
 )
 
 data class Color(
@@ -31,19 +31,19 @@ data class Color(
 )
 
 data class PrimaryPollutant(
-    val code: String?,
-    val name: String?,
-    val fullName: String?
+    val code: String = "",
+    val name: String = "",
+    val fullName: String = ""
 )
 
 data class HealthInfo(
-    val effect: String?,
+    val effect: String = "",
     val advice: HealthAdvice
 )
 
 data class HealthAdvice(
-    val generalPopulation: String?,
-    val sensitivePopulation: String?
+    val generalPopulation: String = "",
+    val sensitivePopulation: String = ""
 )
 
 data class Pollutant(
@@ -51,7 +51,7 @@ data class Pollutant(
     val name: String,
     val fullName: String,
     val concentration: Concentration,
-    val subIndexes: List<PollutantSubIndex>?
+    val subIndexes: List<PollutantSubIndex>
 )
 
 data class Concentration(
@@ -60,12 +60,12 @@ data class Concentration(
 )
 
 data class PollutantSubIndex(
-    val code: String?,
+    val code: String = "",
     val aqi: Double?,
     val aqiDisplay: String
 )
 
 data class Station(
-    val id: String?,
+    val id: String = "",
     val name: String
 )
