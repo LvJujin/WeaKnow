@@ -95,4 +95,48 @@ object Judge {
             "无建议"
         }
     }
+
+    fun generateHumidityAdvice(humidity: String?): String {
+        return try {
+            val value = humidity?.toInt() ?: return "无建议"
+            when {
+                value >= 80 -> "非常潮湿，晾晒困难"
+                value >= 50 -> "较为潮湿，晾晒变慢"
+                value >= 35 -> "湿度适中，适合晾晒"
+                value >= 20 -> "较为干燥，注意保湿"
+                else -> "非常干燥，需注意补水"
+            }
+        } catch (_: Exception) {
+            "无建议"
+        }
+    }
+
+    fun generateVisAdvice(vis: String?): String {
+        return try {
+            val value = vis?.toInt() ?: return "无建议"
+            when {
+                value >= 15 -> "视野非常好"
+                value >= 10 -> "视野良好"
+                value >= 5 -> "视野差，驾驶车辆时请小心"
+                else -> "视野极差，不建议驾驶车辆"
+            }
+        } catch (_: Exception) {
+            "无建议"
+        }
+    }
+
+    fun generatePressureAdvice(pressure: String?): String {
+        return try {
+            val value = pressure?.toInt() ?: return "无建议"
+            when {
+                value in 1000..1020 -> "压力舒适，体感良好"
+                value > 1020 -> "压力偏高，可能感觉闷热或压抑"
+                value >= 990 -> "压力正常，体感尚可"
+                value >= 950 -> "压力偏低，可能感觉轻微不适"
+                else -> "压力极低，注意身体反应，警惕高原反应风险"
+            }
+        } catch (_: Exception) {
+            "无建议"
+        }
+    }
 }

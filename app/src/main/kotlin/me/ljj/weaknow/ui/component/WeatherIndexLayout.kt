@@ -1,6 +1,7 @@
 package me.ljj.weaknow.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,9 +20,8 @@ import me.ljj.weaknow.core.constant.Size
 fun WeatherIndexLayout(
     icon: ImageVector,
     title: String,
-    category: String,
-    value: String,
-    advice: String
+    content: @Composable () -> Unit,
+    advice: String? = null
 ) {
     Column(
         modifier = Modifier.fillMaxSize(),
@@ -40,22 +40,16 @@ fun WeatherIndexLayout(
                 style = MaterialTheme.typography.titleSmall
             )
         }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.Top
-        ) {
-            Text(
-                category,
-                style = MaterialTheme.typography.headlineMedium
-            )
-            Text(
-                value,
-                style = MaterialTheme.typography.bodyLarge
-            )
+        Box(modifier = Modifier.weight(1f)) {
+            content()
         }
-        Text(
-            advice,
-            style = MaterialTheme.typography.bodySmall
-        )
+        advice?.let {
+            if (it.isNotEmpty()) {
+                Text(
+                    it,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
     }
 }

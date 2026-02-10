@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
@@ -29,9 +31,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Living
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -60,10 +65,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -78,6 +86,9 @@ import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.util.Judge.generateFeelsLikeAdvice
+import me.ljj.weaknow.core.util.Judge.generateHumidityAdvice
+import me.ljj.weaknow.core.util.Judge.generatePressureAdvice
+import me.ljj.weaknow.core.util.Judge.generateVisAdvice
 import me.ljj.weaknow.core.util.Judge.parseHour
 import me.ljj.weaknow.core.util.Judge.parseIsDay
 import me.ljj.weaknow.core.util.Judge.parseMonthDay
@@ -87,10 +98,14 @@ import me.ljj.weaknow.domain.model.UserLocation
 import me.ljj.weaknow.domain.response.Daily
 import me.ljj.weaknow.domain.response.Hourly
 import me.ljj.weaknow.domain.response.Now
+import me.ljj.weaknow.domain.response.WeatherIndexType
+import me.ljj.weaknow.ui.component.PressureGauge
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.ui.component.VerticalCardGrid
+import me.ljj.weaknow.ui.component.WeatherIndexDescription
+import me.ljj.weaknow.ui.component.WeatherIndexGrid
 import me.ljj.weaknow.ui.component.WeatherIndexLayout
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
@@ -287,17 +302,22 @@ fun BackgroundWallpaper(
     content: @Composable () -> Unit
 ) {
     Box(
-        modifier = Modifier.fillMaxSize().then(
-            when (type) {
-                WallPaperType.IMAGE -> Modifier
-                WallPaperType.COLOR -> Modifier.background(MaterialTheme.colorScheme.background)
-                WallPaperType.GRADIENT -> Modifier.background(
-                    Brush.verticalGradient(
-                        listOf(MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.secondary)
+        modifier = Modifier
+            .fillMaxSize()
+            .then(
+                when (type) {
+                    WallPaperType.IMAGE -> Modifier
+                    WallPaperType.COLOR -> Modifier.background(MaterialTheme.colorScheme.background)
+                    WallPaperType.GRADIENT -> Modifier.background(
+                        Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.tertiary,
+                                MaterialTheme.colorScheme.secondary
+                            )
+                        )
                     )
-                )
-            }
-        )
+                }
+            )
     ) {
         if (type == WallPaperType.IMAGE) {
             Image(
@@ -451,6 +471,9 @@ fun WeatherArea(
                 }
                 item {
                     TipsArea(viewModel, locations, locationIndex)
+                }
+                item {
+                    LivingIndexCard(viewModel, locations, locationIndex)
                 }
                 item {
                     DataSourceStatement()
@@ -624,16 +647,20 @@ fun TipsArea(
     locations: List<UserLocation>,
     locationIndex: Int
 ) {
-    val airQuality = viewModel.airQuality.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-    val uvIndex = viewModel.uvIndex.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
     val now = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+    val airQuality = viewModel.airQuality.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+    val uvIndex = viewModel.weatherIndices.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]?.filter { it.type.toInt() == WeatherIndexType.UV.value }
     VerticalCardGrid {
         item {
             WeatherIndexLayout(
                 Icons.Default.Cloud,
                 "空气质量",
-                airQuality?.first?.first()?.category ?: "未知",
-                airQuality?.first?.first()?.aqiDisplay ?: "--",
+                {
+                    WeatherIndexDescription(
+                        airQuality?.first?.first()?.category ?: "未知",
+                        airQuality?.first?.first()?.aqiDisplay ?: "--"
+                    )
+                },
                 airQuality?.first?.first()?.health?.advice?.generalPopulation ?: "无建议"
             )
         }
@@ -642,8 +669,12 @@ fun TipsArea(
             WeatherIndexLayout(
                 Icons.Default.WbSunny,
                 "紫外线指数",
-                nowUvIndex?.category ?: "未知",
-                nowUvIndex?.level ?: "-",
+                {
+                    WeatherIndexDescription(
+                        nowUvIndex?.category ?: "未知",
+                        nowUvIndex?.level ?: "-"
+                    )
+                },
                 nowUvIndex?.text ?: "无建议"
             )
         }
@@ -651,8 +682,12 @@ fun TipsArea(
             WeatherIndexLayout(
                 Icons.Default.Thermostat,
                 "体感温度",
-                "${now?.feelsLike ?: "--"}°",
-                "实际气温：${now?.temp}°",
+                {
+                    WeatherIndexDescription(
+                        "${now?.feelsLike ?: "--"}°",
+                        "实际气温：${now?.temp}°"
+                    )
+                },
                 generateFeelsLikeAdvice(now?.feelsLike, now?.temp)
             )
         }
@@ -660,10 +695,111 @@ fun TipsArea(
             WeatherIndexLayout(
                 Icons.Default.Air,
                 "风",
-                "",
-                "",
-                ""
+                {
+                    WeatherIndexDescription(
+                        now?.windDir ?: "未知",
+                        "${now?.windScale ?: "-"}级 | ${now?.windSpeed}km/h"
+                    )
+                }
             )
+        }
+        item {
+            WeatherIndexLayout(
+                Icons.Default.WaterDrop,
+                "湿度",
+                {
+                    WeatherIndexDescription(
+                        "${now?.humidity ?: "--"}%"
+                    )
+                },
+                generateHumidityAdvice(now?.humidity)
+            )
+        }
+        item {
+            WeatherIndexLayout(
+                Icons.Default.Visibility,
+                "能见度",
+                {
+                    WeatherIndexDescription(
+                        "${now?.vis ?: "--"}km"
+                    )
+                },
+                generateVisAdvice(now?.vis)
+            )
+        }
+        item {
+            WeatherIndexLayout(
+                ImageVector.vectorResource(R.drawable.ic_pressure_gauge),
+                "气压",
+                {
+                    PressureGauge(now?.pressure)
+                },
+                generatePressureAdvice(now?.pressure)
+            )
+        }
+    }
+}
+
+@Composable
+fun LivingIndexCard(
+    viewModel: HomeViewModel,
+    locations: List<UserLocation>,
+    locationIndex: Int
+) {
+    val weatherIndices = viewModel.weatherIndices.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+    RoundedCornerCard {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+        ) {
+            // 标题行
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.Living, contentDescription = null,
+                    modifier = Modifier.size(Size.ICON)
+                )
+                Text(
+                    "生活指数",
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
+            // 九宫格区域
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WeatherIndexGrid(
+                        ImageVector.vectorResource(R.drawable.ic_clothing),
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
+                            ?.minByOrNull { it.date }?.text ?: "无建议"
+                    )
+                    WeatherIndexGrid(
+                        ImageVector.vectorResource(R.drawable.ic_clothing),
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
+                            ?.minByOrNull { it.date }?.text ?: "无建议"
+                    )
+                    WeatherIndexGrid(
+                        ImageVector.vectorResource(R.drawable.ic_clothing),
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
+                            ?.minByOrNull { it.date }?.text ?: "无建议"
+                    )
+                }
+                Row {
+
+                }
+                Row {
+
+                }
+            }
         }
     }
 }
@@ -684,5 +820,78 @@ fun DataSourceStatement() {
             QWeatherIcon("qweather")
             Text("和风天气 提供")
         }
+    }
+}
+
+@Composable
+@Preview
+fun LivingIndexCard() {
+    RoundedCornerCard {
+        WeatherIndexLayout(
+            icon = Icons.Default.Living,
+            title = "生活指数",
+            content = {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                ) {
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                    item {
+                        WeatherIndexGrid(
+                            ImageVector.vectorResource(R.drawable.ic_clothing),
+                            "无建议"
+                        )
+                    }
+                }
+            }
+        )
     }
 }
