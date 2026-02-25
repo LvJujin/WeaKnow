@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,13 +16,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
 import kotlin.math.sin
+import me.ljj.weaknow.core.constant.Padding
 
 @Composable
-fun PressureGauge(pressure: String?, modifier: Modifier = Modifier) {
+fun PressureGauge(
+    pressure: String?,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = 120.dp,
+    maxHeight: Dp = 300.dp,
+    padding: Dp = Padding.WIDGET_INNER
+) {
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
     val indicatorColor = MaterialTheme.colorScheme.secondary // 指针颜色
 
@@ -31,7 +41,12 @@ fun PressureGauge(pressure: String?, modifier: Modifier = Modifier) {
     }
 
     Box(
-        modifier = modifier.size(200.dp),
+        modifier = modifier
+            .padding(padding)  // 添加边距预留
+            .heightIn(min = minHeight, max = maxHeight)  // 高度约束
+            .widthIn(min = minHeight, max = maxHeight)  // 宽度约束，保持正方形
+            .aspectRatio(1f)  // 保持正方形比例
+            .fillMaxSize(),  // 自适应填充可用空间
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -99,10 +114,4 @@ fun PressureGauge(pressure: String?, modifier: Modifier = Modifier) {
             )
         }
     }
-}
-
-@Composable
-@Preview
-fun PressureGaugePreview() {
-    PressureGauge(pressure = "1200")
 }
