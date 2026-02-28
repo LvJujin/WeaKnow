@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
@@ -71,7 +69,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -476,7 +473,7 @@ fun WeatherArea(
                     LivingIndexCard(viewModel, locations, locationIndex)
                 }
                 item {
-                    DataSourceStatement()
+                    DataSourceStatement(weatherIconType)
                 }
             }
         }
@@ -780,17 +777,20 @@ fun LivingIndexCard(
                     WeatherIndexGrid(
                         ImageVector.vectorResource(R.drawable.ic_clothing),
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
-                            ?.minByOrNull { it.date }?.text ?: "无建议"
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f) // TODO 研究为什么必须在外部使用weight方法，优化布局使网格均分
                     )
                     WeatherIndexGrid(
                         ImageVector.vectorResource(R.drawable.ic_clothing),
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
-                            ?.minByOrNull { it.date }?.text ?: "无建议"
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
                     )
                     WeatherIndexGrid(
                         ImageVector.vectorResource(R.drawable.ic_clothing),
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
-                            ?.minByOrNull { it.date }?.text ?: "无建议"
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
                     )
                 }
                 Row {
@@ -805,7 +805,7 @@ fun LivingIndexCard(
 }
 
 @Composable
-fun DataSourceStatement() {
+fun DataSourceStatement(weatherIconType: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -817,81 +817,8 @@ fun DataSourceStatement() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("数据由 ")
-            QWeatherIcon("qweather")
+            QWeatherIcon("qweather", weatherIconType)
             Text("和风天气 提供")
         }
-    }
-}
-
-@Composable
-@Preview
-fun LivingIndexCard() {
-    RoundedCornerCard {
-        WeatherIndexLayout(
-            icon = Icons.Default.Living,
-            title = "生活指数",
-            content = {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
-                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-                ) {
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                    item {
-                        WeatherIndexGrid(
-                            ImageVector.vectorResource(R.drawable.ic_clothing),
-                            "无建议"
-                        )
-                    }
-                }
-            }
-        )
     }
 }

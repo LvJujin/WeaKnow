@@ -2,7 +2,6 @@ package me.ljj.weaknow.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -17,11 +16,11 @@ import me.ljj.weaknow.core.constant.Size
 @Composable
 fun WeatherIndexGrid(
     icon: ImageVector,
-    advice: String
+    advice: String,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize(),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -31,7 +30,6 @@ fun WeatherIndexGrid(
         )
         Text(
             text = advice,
-            maxLines = 2,
             style = MaterialTheme.typography.bodySmall
         )
     }
