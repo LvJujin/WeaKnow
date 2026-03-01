@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package me.ljj.weaknow.ui.screen
 
 import android.content.Context
@@ -29,10 +27,17 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Living
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Masks
+import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.SportsHandball
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Traffic
+import androidx.compose.material.icons.filled.TravelExplore
+import androidx.compose.material.icons.filled.Umbrella
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
@@ -40,7 +45,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -400,7 +404,7 @@ fun WeatherArea(
     val scope = rememberCoroutineScope()
     val locationIndex by viewModel.index.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
-    var showTips by remember { mutableStateOf(true) }
+    val showTips by remember { mutableStateOf(true) }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
@@ -766,7 +770,7 @@ fun LivingIndexCard(
             // 九宫格区域
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(
@@ -775,29 +779,89 @@ fun LivingIndexCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     WeatherIndexGrid(
-                        ImageVector.vectorResource(R.drawable.ic_clothing),
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
-                            ?.minByOrNull { it.date }?.category ?: "无描述",
-                        Modifier.weight(1f) // TODO 研究为什么必须在外部使用weight方法，优化布局使网格均分
-                    )
-                    WeatherIndexGrid(
+                            ?.minByOrNull { it.date }?.name ?: "未知",
                         ImageVector.vectorResource(R.drawable.ic_clothing),
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
                     WeatherIndexGrid(
-                        ImageVector.vectorResource(R.drawable.ic_clothing),
-                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SPORT.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.SportsHandball,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SPORT.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.COLD.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.Medication,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.COLD.value }
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
                 }
-                Row {
-
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CAR_WASH.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.DirectionsCar,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CAR_WASH.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.FISHING.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        ImageVector.vectorResource(R.drawable.ic_fishing),
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.FISHING.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SUNSCREEN.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.Umbrella,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SUNSCREEN.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
                 }
-                Row {
-
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.POLLEN_ALLERGY.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.Masks,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.POLLEN_ALLERGY.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAFFIC.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.Traffic,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAFFIC.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
+                    WeatherIndexGrid(
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAVEL.value }
+                            ?.minByOrNull { it.date }?.name ?: "未知",
+                        Icons.Default.TravelExplore,
+                        weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAVEL.value }
+                            ?.minByOrNull { it.date }?.category ?: "无描述",
+                        Modifier.weight(1f)
+                    )
                 }
             }
         }

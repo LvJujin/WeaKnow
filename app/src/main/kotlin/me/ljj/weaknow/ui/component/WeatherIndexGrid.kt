@@ -15,6 +15,7 @@ import me.ljj.weaknow.core.constant.Size
 
 @Composable
 fun WeatherIndexGrid(
+    name: String,
     icon: ImageVector,
     advice: String,
     modifier: Modifier = Modifier
@@ -24,13 +25,19 @@ fun WeatherIndexGrid(
         verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1
+        )
         Icon(
             icon, contentDescription = null,
             modifier = Modifier.size(Size.ICON)
         )
         Text(
             text = advice,
-            style = MaterialTheme.typography.bodySmall
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1
         )
     }
 }
