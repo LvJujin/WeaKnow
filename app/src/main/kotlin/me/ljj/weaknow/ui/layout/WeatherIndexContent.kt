@@ -1,4 +1,4 @@
-package me.ljj.weaknow.ui.component
+package me.ljj.weaknow.ui.layout
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +17,7 @@ import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 
 @Composable
-fun WeatherIndexLayout(
+fun WeatherIndexContent(
     icon: ImageVector,
     title: String,
     content: @Composable () -> Unit,

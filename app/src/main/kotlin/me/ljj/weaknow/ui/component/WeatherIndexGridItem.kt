@@ -14,7 +14,7 @@ import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 
 @Composable
-fun WeatherIndexGrid(
+fun WeatherIndexGridItem(
     name: String,
     icon: ImageVector,
     advice: String,

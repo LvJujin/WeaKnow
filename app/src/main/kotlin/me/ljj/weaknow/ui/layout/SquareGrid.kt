@@ -1,4 +1,4 @@
-package me.ljj.weaknow.ui.component
+package me.ljj.weaknow.ui.layout
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

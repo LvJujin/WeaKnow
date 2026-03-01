@@ -1,4 +1,4 @@
-package me.ljj.weaknow.ui.component
+package me.ljj.weaknow.ui.layout
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import me.ljj.weaknow.core.constant.Padding
+import me.ljj.weaknow.ui.component.RoundedCornerCard
 
 @Composable
 fun VerticalCardGrid(

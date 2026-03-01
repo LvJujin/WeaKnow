@@ -103,12 +103,12 @@ import me.ljj.weaknow.domain.response.WeatherIndexType
 import me.ljj.weaknow.ui.component.PressureGauge
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
-import me.ljj.weaknow.ui.component.SquareCardGrid
+import me.ljj.weaknow.ui.layout.SquareCardGrid
 import me.ljj.weaknow.ui.component.TopTitleBar
-import me.ljj.weaknow.ui.component.VerticalCardGrid
+import me.ljj.weaknow.ui.layout.VerticalCardGrid
 import me.ljj.weaknow.ui.component.WeatherIndexDescription
-import me.ljj.weaknow.ui.component.WeatherIndexGrid
-import me.ljj.weaknow.ui.component.WeatherIndexLayout
+import me.ljj.weaknow.ui.component.WeatherIndexGridItem
+import me.ljj.weaknow.ui.layout.WeatherIndexContent
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
 enum class Screen(val route: String) {
@@ -654,7 +654,7 @@ fun TipsArea(
     val uvIndex = viewModel.weatherIndices.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]?.filter { it.type.toInt() == WeatherIndexType.UV.value }
     VerticalCardGrid {
         item {
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 Icons.Default.Cloud,
                 "空气质量",
                 {
@@ -668,7 +668,7 @@ fun TipsArea(
         }
         item {
             val nowUvIndex = uvIndex?.minByOrNull { it.date }
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 Icons.Default.WbSunny,
                 "紫外线指数",
                 {
@@ -681,7 +681,7 @@ fun TipsArea(
             )
         }
         item {
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 Icons.Default.Thermostat,
                 "体感温度",
                 {
@@ -694,7 +694,7 @@ fun TipsArea(
             )
         }
         item {
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 Icons.Default.Air,
                 "风",
                 {
@@ -706,7 +706,7 @@ fun TipsArea(
             )
         }
         item {
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 Icons.Default.WaterDrop,
                 "湿度",
                 {
@@ -718,7 +718,7 @@ fun TipsArea(
             )
         }
         item {
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 Icons.Default.Visibility,
                 "能见度",
                 {
@@ -730,7 +730,7 @@ fun TipsArea(
             )
         }
         item {
-            WeatherIndexLayout(
+            WeatherIndexContent(
                 ImageVector.vectorResource(R.drawable.ic_pressure_gauge),
                 "气压",
                 {
@@ -771,7 +771,7 @@ fun LivingIndexCard(
             // 九宫格区域
             SquareCardGrid(3) {
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         ImageVector.vectorResource(R.drawable.ic_clothing),
@@ -781,7 +781,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SPORT.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.SportsHandball,
@@ -791,7 +791,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.COLD.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.Medication,
@@ -801,7 +801,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CAR_WASH.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.DirectionsCar,
@@ -811,7 +811,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.FISHING.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         ImageVector.vectorResource(R.drawable.ic_fishing),
@@ -821,7 +821,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SUNSCREEN.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.Umbrella,
@@ -831,7 +831,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.POLLEN_ALLERGY.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.Masks,
@@ -841,7 +841,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAFFIC.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.Traffic,
@@ -851,7 +851,7 @@ fun LivingIndexCard(
                     )
                 }
                 item {
-                    WeatherIndexGrid(
+                    WeatherIndexGridItem(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAVEL.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
                         Icons.Default.TravelExplore,
