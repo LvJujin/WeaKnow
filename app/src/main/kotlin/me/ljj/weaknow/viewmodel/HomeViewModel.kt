@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.amap.api.location.AMapLocation
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -81,7 +82,7 @@ class HomeViewModel(
         }
     }
 
-    fun refresh() {
+    private fun refresh() {
         viewModelScope.launch {
             getPref()
             syncWeatherForAll()
@@ -216,7 +217,7 @@ class HomeViewModel(
         }
     }
 
-    fun getPref() {
+    private fun getPref() {
         _index.value = prefRepository.getCurrentPageIndex()
         _weatherIconType.value = prefRepository.getWeatherIconType()
         _hourlyWeatherHours.value = prefRepository.getHourlyWeatherHours()
@@ -313,10 +314,19 @@ class HomeViewModel(
     suspend fun syncWeatherForAll() {
         Log.d(TAG, "执行全量天气同步")
         val locations = databaseRepository.locationDao().getLocations()
-        locations?.forEach {
-            syncWeatherForLocation(it.id)
-            syncAirQualityForLocation(it.id)
-            syncWeatherIndexForLocation(it.id)
+        locations?.forEach { location ->
+            // 启动并发任务
+            val weatherDeferred = viewModelScope.async { syncWeatherForLocation(location.id) }
+            val airQualityDeferred = viewModelScope.async { syncAirQualityForLocation(location.id) }
+            val weatherIndexDeferred = viewModelScope.async { syncWeatherIndexForLocation(location.id) }
+            // 等待所有任务完成
+            try {
+                weatherDeferred.await()
+                airQualityDeferred.await()
+                weatherIndexDeferred.await()
+            } catch (e: Exception) {
+                Log.e(TAG, "同步位置 ${location.name} 失败: ${e.message}")
+            }
         }
     }
 
@@ -373,7 +383,7 @@ class HomeViewModel(
                 )
                 if (response.isSuccess && response.getOrNull()?.code?.toInt() == 200) {
                     val dailies = response.getOrNull()?.daily
-                    if (dailies != null && dailies.isNotEmpty()) {
+                    if (!dailies.isNullOrEmpty()) {
                         dailies.groupBy { it.type }.forEach { (type, dailyList) ->
                             val result = databaseRepository.weatherIndexDao().insertWeatherIndex(
                                 WeatherIndexEntity(locationId, type.toInt(), dailyList)

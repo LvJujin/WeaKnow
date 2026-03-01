@@ -11,7 +11,7 @@ import me.ljj.weaknow.domain.response.HourlyWeatherResponse
 import me.ljj.weaknow.domain.response.NowWeatherResponse
 import me.ljj.weaknow.domain.response.WeatherIndexResponse
 
-class QWeatherRepository() {
+class QWeatherRepository {
     private val apiService = QWeatherApiClient.apiService
 
     suspend fun getNowWeather(longitude: Double, latitude: Double): Result<NowWeatherResponse> {

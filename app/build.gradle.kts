@@ -98,6 +98,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
     implementation(libs.xdmap.location.search)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.koin.android)
     ksp(libs.room.compiler)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

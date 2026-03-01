@@ -1,5 +1,6 @@
 [versions]
 agp = "8.8.0"
+koinAndroid = "3.4.0"
 kotlin = "2.0.21"
 coreKtx = "1.10.1"
 junit = "4.13.2"
@@ -22,6 +23,7 @@ roomCompiler = "2.5.0"
 coilCompose = "2.4.0"
 coilSvg = "2.7.0"
 xdmapLocationSearch = "latest.integration"
+workRuntimeKtx = "2.11.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -43,6 +45,7 @@ androidx-navigation-compose = { group = "androidx.navigation", name = "navigatio
 androidx-constraintlayout-compose = { module = "androidx.constraintlayout:constraintlayout-compose", version.ref = "constraintlayoutCompose" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntime" }
+koin-android = { module = "io.insert-koin:koin-android", version.ref = "koinAndroid" }
 material-icons-core= { group = "androidx.compose.material", name = "material-icons-core" }
 material-icons-extended= { group = "androidx.compose.material", name = "material-icons-extended" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "roomCompiler" }
@@ -54,6 +57,7 @@ logging-interceptor = { module = "com.squareup.okhttp3:logging-interceptor", ver
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilCompose" }
 coil-svg = { module = "io.coil-kt:coil-svg", version.ref = "coilSvg" }
 xdmap-location-search = { module = "com.amap.api:3dmap-location-search", version.ref = "xdmapLocationSearch" }
+androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
