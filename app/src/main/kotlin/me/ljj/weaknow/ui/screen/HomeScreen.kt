@@ -103,6 +103,7 @@ import me.ljj.weaknow.domain.response.WeatherIndexType
 import me.ljj.weaknow.ui.component.PressureGauge
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
+import me.ljj.weaknow.ui.component.SquareCardGrid
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.ui.component.VerticalCardGrid
 import me.ljj.weaknow.ui.component.WeatherIndexDescription
@@ -768,16 +769,8 @@ fun LivingIndexCard(
                 )
             }
             // 九宫格区域
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            SquareCardGrid(3) {
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CLOTHING.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -786,6 +779,8 @@ fun LivingIndexCard(
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
+                }
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SPORT.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -794,6 +789,8 @@ fun LivingIndexCard(
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
+                }
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.COLD.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -803,11 +800,7 @@ fun LivingIndexCard(
                         Modifier.weight(1f)
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.CAR_WASH.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -816,6 +809,8 @@ fun LivingIndexCard(
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
+                }
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.FISHING.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -824,6 +819,8 @@ fun LivingIndexCard(
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
+                }
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.SUNSCREEN.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -833,11 +830,7 @@ fun LivingIndexCard(
                         Modifier.weight(1f)
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.POLLEN_ALLERGY.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -846,6 +839,8 @@ fun LivingIndexCard(
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
+                }
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAFFIC.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
@@ -854,6 +849,8 @@ fun LivingIndexCard(
                             ?.minByOrNull { it.date }?.category ?: "无描述",
                         Modifier.weight(1f)
                     )
+                }
+                item {
                     WeatherIndexGrid(
                         weatherIndices?.filter { it.type.toInt() == WeatherIndexType.TRAVEL.value }
                             ?.minByOrNull { it.date }?.name ?: "未知",
