@@ -7,25 +7,25 @@ import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ljj.weaknow.core.util.Logger
-import me.ljj.weaknow.viewmodel.HomeViewModel
+import me.ljj.weaknow.data.repository.QWeatherRepository
 import org.koin.java.KoinJavaComponent.inject
 
-class WeatherSyncWorker(
+class MidTermWeatherSyncWorker(
     context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
-    private val homeViewModel: HomeViewModel by inject(HomeViewModel::class.java)
+    private val qWeatherRepository: QWeatherRepository by inject(QWeatherRepository::class.java)
 
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {
             try {
-                Logger.writeToFile(Logger.LogLevel.INFO, "WeatherSyncWorker执行定时任务")
-                Logger.d("WeatherSyncWorker正在同步天气数据...")
-                homeViewModel.syncWeatherForAll()
-                Logger.d("WeatherSyncWorker同步天气数据完毕")
+                Logger.writeToFile(Logger.LogLevel.INFO, "MidTermWeatherSyncWorker执行定时任务")
+                Logger.d("MidTermWeatherSyncWorker正在同步天气数据...")
+                qWeatherRepository.syncMidTermWeather()
+                Logger.d("MidTermWeatherSyncWorker同步天气数据完毕")
                 Result.success(workDataOf("status" to "success"))
             } catch (e: Exception) {
-                Logger.d("WeatherSyncWorker同步天气数据失败")
+                Logger.d("MidTermWeatherSyncWorker同步天气数据失败")
                 Result.failure(workDataOf("error" to e.message))
             }
         }

@@ -111,7 +111,7 @@ class HomeActivity : ComponentActivity() {
     }
 
     private fun initViewModel() {
-        val qWeatherRepository = QWeatherRepository()
+        val qWeatherRepository = QWeatherRepository(this)
         val aMapRepository = AMapRepository(this)
         val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(this))
         val prefRepository = PrefRepository(this)

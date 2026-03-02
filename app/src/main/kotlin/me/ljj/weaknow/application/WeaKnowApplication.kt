@@ -8,7 +8,10 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.amap.api.location.AMapLocationClient
 import me.ljj.weaknow.core.util.Logger
-import me.ljj.weaknow.data.worker.WeatherSyncWorker
+import me.ljj.weaknow.data.worker.NowWeatherSyncWorker
+import me.ljj.weaknow.data.worker.LongTermWeatherSyncWorker
+import me.ljj.weaknow.data.worker.MidTermWeatherSyncWorker
+import me.ljj.weaknow.data.worker.ShortTermWeatherSyncWorker
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -40,17 +43,44 @@ class WeaKnowApplication : Application() {
     }
 
     private fun initWorkManager() {
-        Logger.d("初始化WorkManager")
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED) // 需要网络连接
             .build()
-        val periodicWorkRequest = PeriodicWorkRequestBuilder<WeatherSyncWorker>(
+        // 实时天气同步任务
+        val nowWorkRequest = PeriodicWorkRequestBuilder<NowWeatherSyncWorker>(
+            15, TimeUnit.MINUTES
+        ).setConstraints(constraints).addTag("weather").build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "now_weather_sync_work",
+            ExistingPeriodicWorkPolicy.KEEP,
+            nowWorkRequest
+        )
+        // 短时天气同步任务
+        val shortTermWorkRequest = PeriodicWorkRequestBuilder<ShortTermWeatherSyncWorker>(
+            30, TimeUnit.MINUTES
+        ).setConstraints(constraints).addTag("weather").build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "short_term_weather_sync_work",
+            ExistingPeriodicWorkPolicy.KEEP,
+            shortTermWorkRequest
+        )
+        // 中时天气同步任务
+        val midTermWorkRequest = PeriodicWorkRequestBuilder<MidTermWeatherSyncWorker>(
             1, TimeUnit.HOURS
         ).setConstraints(constraints).addTag("weather").build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "weather_sync_work",
-            ExistingPeriodicWorkPolicy.UPDATE,
-            periodicWorkRequest
+            "mid_term_weather_sync_work",
+            ExistingPeriodicWorkPolicy.KEEP,
+            midTermWorkRequest
+        )
+        // 长时天气同步任务
+        val longTermWorkRequest = PeriodicWorkRequestBuilder<LongTermWeatherSyncWorker>(
+            6, TimeUnit.HOURS
+        ).setConstraints(constraints).addTag("weather").build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "long_term_weather_sync_work",
+            ExistingPeriodicWorkPolicy.KEEP,
+            longTermWorkRequest
         )
     }
 }

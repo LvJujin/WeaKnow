@@ -1,8 +1,16 @@
 package me.ljj.weaknow.data.repository
 
+import android.content.Context
 import me.ljj.weaknow.core.constant.Key.CERT_SHA1
 import me.ljj.weaknow.core.constant.Key.PACKAGE_NAME
 import me.ljj.weaknow.core.constant.Key.QWEATHER_API_KEY
+import me.ljj.weaknow.core.util.Logger
+import me.ljj.weaknow.data.local.database.AppDatabase
+import me.ljj.weaknow.data.local.entity.AirQualityEntity
+import me.ljj.weaknow.data.local.entity.DailyEntity
+import me.ljj.weaknow.data.local.entity.HourlyEntity
+import me.ljj.weaknow.data.local.entity.NowEntity
+import me.ljj.weaknow.data.local.entity.WeatherIndexEntity
 import me.ljj.weaknow.data.remote.client.QWeatherApiClient
 import me.ljj.weaknow.domain.response.AirQualityResponse
 import me.ljj.weaknow.domain.response.CityLookupResponse
@@ -10,9 +18,129 @@ import me.ljj.weaknow.domain.response.DailyWeatherResponse
 import me.ljj.weaknow.domain.response.HourlyWeatherResponse
 import me.ljj.weaknow.domain.response.NowWeatherResponse
 import me.ljj.weaknow.domain.response.WeatherIndexResponse
+import me.ljj.weaknow.domain.response.WeatherIndexType
+import kotlin.text.toInt
 
-class QWeatherRepository {
+class QWeatherRepository(context: Context) {
     private val apiService = QWeatherApiClient.apiService
+    private val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(context))
+    private val prefRepository = PrefRepository(context)
+
+    suspend fun syncNowWeather() {
+        try {
+            val locations = databaseRepository.locationDao().getLocations()
+            if (locations != null) {
+                for (location in locations) {
+                    val nowResponse = getNowWeather(location.longitude, location.latitude)
+                    if (nowResponse.isSuccess && nowResponse.getOrNull()?.code?.toInt() == 200) {
+                        val now = nowResponse.getOrNull()?.now!!
+                        val result = databaseRepository.nowDao().insertNow(
+                            NowEntity(location.id, now)
+                        )
+                        if (result <= 0){
+                            Logger.writeToFile(Logger.LogLevel.ERROR, "同步实时天气出错：插入${location.name}的数据失败")
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Logger.writeToFile(Logger.LogLevel.ERROR, "同步实时天气出错：${e.message}")
+        }
+    }
+
+    suspend fun syncShortTermWeather() {
+        try {
+            val locations = databaseRepository.locationDao().getLocations()
+            if (locations != null) {
+                for (location in locations) {
+                    // 逐小时天气
+                    val hourlyResponse = getHourlyWeather(
+                        prefRepository.getHourlyWeatherHours(),
+                        location.longitude, location.latitude
+                    )
+                    if (hourlyResponse.isSuccess && hourlyResponse.getOrNull()?.code?.toInt() == 200) {
+                        val hourly = hourlyResponse.getOrNull()?.hourly!!
+                        val hourlyResult = databaseRepository.hourlyDao().insertHourly(
+                            HourlyEntity(location.id, hourly)
+                        )
+                        if (hourlyResult <= 0){
+                            Logger.writeToFile(Logger.LogLevel.ERROR, "同步逐小时天气出错：插入${location.name}的数据失败")
+                        }
+                    }
+                    // 空气质量
+                    val airQualityResponse = getAirQuality(location.longitude, location.latitude)
+                    if (airQualityResponse.isSuccess && airQualityResponse.getOrNull()?.indexes?.isNotEmpty() == true) {
+                        val airQuality = airQualityResponse.getOrNull()!!
+                        val airQualityResult = databaseRepository.airQualityDao().insertAirQuality(
+                            AirQualityEntity(location.id, airQuality.indexes, airQuality.pollutants)
+                        )
+                        if (airQualityResult <= 0){
+                            Logger.writeToFile(Logger.LogLevel.ERROR, "同步空气质量出错：插入${location.name}的数据失败")
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Logger.writeToFile(Logger.LogLevel.ERROR, "同步短时天气出错：${e.message}")
+        }
+    }
+
+    suspend fun syncMidTermWeather() {
+        try {
+            val locations = databaseRepository.locationDao().getLocations()
+            if (locations != null) {
+                for (location in locations) {
+                    // 逐天天气
+                    val dailyResponse = getDailyWeather(
+                        prefRepository.getDailyWeatherDays(),
+                        location.longitude, location.latitude
+                    )
+                    if (dailyResponse.isSuccess && dailyResponse.getOrNull()?.code?.toInt() == 200) {
+                        val daily = dailyResponse.getOrNull()?.daily!!
+                        val dailyResult = databaseRepository.dailyDao().insertDaily(
+                            DailyEntity(location.id, daily)
+                        )
+                        if (dailyResult <= 0){
+                            Logger.writeToFile(Logger.LogLevel.ERROR, "同步逐天天气出错：插入${location.name}的数据失败")
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Logger.writeToFile(Logger.LogLevel.ERROR, "同步中时天气出错：${e.message}")
+        }
+    }
+
+    suspend fun syncLongTermWeather() {
+        try {
+            val locations = databaseRepository.locationDao().getLocations()
+            if (locations != null) {
+                for (location in locations) {
+                    // 天气指数
+                    val weatherIndexResponse = getWeatherIndices(
+                        1,
+                        location.longitude, location.latitude,
+                        setOf(WeatherIndexType.ALL.value)
+                    )
+                    if (weatherIndexResponse.isSuccess && weatherIndexResponse.getOrNull()?.code?.toInt() == 200) {
+                        val dailies = weatherIndexResponse.getOrNull()?.daily!!
+                        if (dailies.isNotEmpty()) {
+                            dailies.groupBy { it.type }.forEach { (type, dailyList) ->
+                                val result = databaseRepository.weatherIndexDao().insertWeatherIndex(
+                                    WeatherIndexEntity(location.id, type.toInt(), dailyList)
+                                )
+                                if (result <= 0) {
+                                    Logger.d("同步${location.name}的生活指数失败：插入数据库失败")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Logger.writeToFile(Logger.LogLevel.ERROR, "同步长时天气出错：${e.message}")
+        }
+    }
 
     suspend fun getNowWeather(longitude: Double, latitude: Double): Result<NowWeatherResponse> {
         return try {
