@@ -6,7 +6,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import me.ljj.weaknow.core.util.LogUtil
+import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.viewmodel.HomeViewModel
 import org.koin.java.KoinJavaComponent.inject
 
@@ -19,13 +19,13 @@ class WeatherSyncWorker(
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {
             try {
-                LogUtil.writeToFile(LogUtil.LogLevel.INFO, "WeatherSyncWorker执行定时任务")
-                LogUtil.d("WeatherSyncWorker正在同步天气数据...")
+                Logger.writeToFile(Logger.LogLevel.INFO, "WeatherSyncWorker执行定时任务")
+                Logger.d("WeatherSyncWorker正在同步天气数据...")
                 homeViewModel.syncWeatherForAll()
-                LogUtil.d("WeatherSyncWorker同步天气数据完毕")
+                Logger.d("WeatherSyncWorker同步天气数据完毕")
                 Result.success(workDataOf("status" to "success"))
             } catch (e: Exception) {
-                LogUtil.d("WeatherSyncWorker同步天气数据失败")
+                Logger.d("WeatherSyncWorker同步天气数据失败")
                 Result.failure(workDataOf("error" to e.message))
             }
         }

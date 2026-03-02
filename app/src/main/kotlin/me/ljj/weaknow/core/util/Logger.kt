@@ -10,10 +10,10 @@ import java.util.Date
 import java.util.Locale
 
 @Suppress("unused")
-object LogUtil {
+object Logger {
     private const val TAG = "WeaKnow"
     private const val HOME_DIR = "weaknow"
-    private const val LOG_FILE_NAME = "weaknow.log"
+    private const val LOG_FILE_NAME = "weather_sync.log"
 
     fun d(msg: String) {
         Log.d(TAG, msg)

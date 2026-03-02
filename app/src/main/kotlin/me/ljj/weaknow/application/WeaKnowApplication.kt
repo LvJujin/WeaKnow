@@ -7,7 +7,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.amap.api.location.AMapLocationClient
-import me.ljj.weaknow.core.util.LogUtil
+import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.worker.WeatherSyncWorker
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,7 +19,7 @@ class WeaKnowApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        LogUtil.d(
+        Logger.d(
             "WeaKnow启动时间：" + "\n" +
                     SimpleDateFormat(
                         "yyyy-MM-dd HH:mm:ss.SSS",
@@ -35,12 +35,12 @@ class WeaKnowApplication : Application() {
             AMapLocationClient.updatePrivacyShow(this, true, true)
             AMapLocationClient.updatePrivacyAgree(this, true)
         } catch (e: Exception) {
-            LogUtil.e("初始化高德地图SDK失败: ${e.message}")
+            Logger.e("初始化高德地图SDK失败: ${e.message}")
         }
     }
 
     private fun initWorkManager() {
-        LogUtil.d("初始化WorkManager")
+        Logger.d("初始化WorkManager")
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED) // 需要网络连接
             .build()

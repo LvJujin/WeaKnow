@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Setting
-import me.ljj.weaknow.core.util.LogUtil
+import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.local.entity.AirQualityEntity
 import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyEntity
@@ -74,7 +74,7 @@ class HomeViewModel(
                 syncWeatherForAll()
                 updateAll()
             } catch (e: Exception) {
-                LogUtil.e("HomeViewModel初始化失败: ${e.message}")
+                Logger.e("HomeViewModel初始化失败: ${e.message}")
             } finally {
                 _updating.value = false
             }
@@ -103,7 +103,7 @@ class HomeViewModel(
 
     /* 本地方法 */
     suspend fun updateAll() {
-        LogUtil.d("执行全量更新")
+        Logger.d("执行全量更新")
         try {
             val locations = databaseRepository.locationDao().getLocations()
             val userLocationList = locations?.map {
@@ -148,7 +148,7 @@ class HomeViewModel(
                     val dailies = weatherIndices.flatMap { it.daily }
                     newWeatherIndicesMap[index] = dailies
                 } catch (e: Exception) {
-                    LogUtil.d("获取位置 ${location.name} 天气失败: ${e.message}")
+                    Logger.d("获取位置 ${location.name} 天气失败: ${e.message}")
                 }
             }
             // 更新所在地列表
@@ -162,7 +162,7 @@ class HomeViewModel(
             _airQuality.value = newAirQualityMap
             _weatherIndices.value = newWeatherIndicesMap
         } catch (e: Exception) {
-            LogUtil.d("更新所在地及其天气失败: ${e.message}")
+            Logger.d("更新所在地及其天气失败: ${e.message}")
         }
     }
 
@@ -180,7 +180,7 @@ class HomeViewModel(
                     onComplete(false)
                 }
             } catch (e: Exception) {
-                LogUtil.d("saveLocation失败: ${e.message}")
+                Logger.d("saveLocation失败: ${e.message}")
                 onComplete(false)
             }
         }
@@ -198,7 +198,7 @@ class HomeViewModel(
                     val nowAffected = databaseRepository.nowDao().deleteNowByLocationId(id)
                     val hourlyAffected = databaseRepository.hourlyDao().deleteHourlyByLocationId(id)
                     val dailyAffected = databaseRepository.dailyDao().deleteDailyByLocationId(id)
-                    LogUtil.d("deleteLocation: 实时天气$nowAffected，逐小时天气$hourlyAffected，每日天气$dailyAffected")
+                    Logger.d("deleteLocation: 实时天气$nowAffected，逐小时天气$hourlyAffected，每日天气$dailyAffected")
                     val index = prefRepository.getCurrentPageIndex()
                     val userLocationList = databaseRepository.locationDao().getLocations() ?: emptyList()
                     if (index >= userLocationList.size) {
@@ -210,7 +210,7 @@ class HomeViewModel(
                     onComplete(false)
                 }
             } catch (e: Exception) {
-                LogUtil.d("deleteLocation失败: ${e.message}")
+                Logger.d("deleteLocation失败: ${e.message}")
                 onComplete(false)
             }
         }
@@ -311,7 +311,7 @@ class HomeViewModel(
     }
 
     suspend fun syncWeatherForAll() {
-        LogUtil.d("执行全量天气同步")
+        Logger.d("执行全量天气同步")
         val locations = databaseRepository.locationDao().getLocations()
         locations?.forEach { location ->
             // 启动并发任务
@@ -324,7 +324,7 @@ class HomeViewModel(
                 airQualityDeferred.await()
                 weatherIndexDeferred.await()
             } catch (e: Exception) {
-                LogUtil.e("同步位置 ${location.name} 失败: ${e.message}")
+                Logger.e("同步位置 ${location.name} 失败: ${e.message}")
             }
         }
     }
@@ -353,17 +353,17 @@ class HomeViewModel(
                     val result = databaseRepository.airQualityDao().insertAirQuality(
                         AirQualityEntity(locationId, airQuality.indexes, airQuality.pollutants))
                     if (result <= 0) {
-                        LogUtil.d("同步${location.name}的空气质量失败：插入数据库失败")
+                        Logger.d("同步${location.name}的空气质量失败：插入数据库失败")
                     }
                     onComplete(airQuality.indexes)
                 } else {
-                    LogUtil.d("同步${location.name}的空气质量失败：：响应状态${airQualityResponse.isSuccess}")
+                    Logger.d("同步${location.name}的空气质量失败：：响应状态${airQualityResponse.isSuccess}")
                 }
             } catch (e: Exception) {
-                LogUtil.d("同步${location.name}的空气质量失败：${e.message}")
+                Logger.d("同步${location.name}的空气质量失败：${e.message}")
             }
         } else {
-            LogUtil.d("syncAirQualityForLocation：位置不存在")
+            Logger.d("syncAirQualityForLocation：位置不存在")
         }
     }
 
@@ -388,21 +388,21 @@ class HomeViewModel(
                                 WeatherIndexEntity(locationId, type.toInt(), dailyList)
                             )
                             if (result <= 0) {
-                                LogUtil.d("同步${location.name}的生活指数失败：插入数据库失败")
+                                Logger.d("同步${location.name}的生活指数失败：插入数据库失败")
                             }
                         }
                         onComplete(dailies)
                     } else {
-                        LogUtil.w("同步${location.name}的生活指数失败：响应无生活指数数据")
+                        Logger.w("同步${location.name}的生活指数失败：响应无生活指数数据")
                     }
                 } else {
-                    LogUtil.w("同步${location.name}的生活指数失败：响应状态${response.isSuccess}，错误码${response.getOrNull()?.code}")
+                    Logger.w("同步${location.name}的生活指数失败：响应状态${response.isSuccess}，错误码${response.getOrNull()?.code}")
                 }
             }  catch (e: Exception) {
-                LogUtil.w("同步${location.name}的生活指数失败：${e.message}")
+                Logger.w("同步${location.name}的生活指数失败：${e.message}")
             }
         } else {
-            LogUtil.d("syncWeatherIndexForLocation：位置不存在")
+            Logger.d("syncWeatherIndexForLocation：位置不存在")
         }
     }
 
@@ -416,7 +416,7 @@ class HomeViewModel(
                     if (locations != null) {
                         val sortedLocations = locations.sortedBy { it.rank.toInt() }
                         _lookupResult.value = sortedLocations // 评分正序
-                        LogUtil.d("lookupCity: \n${sortedLocations}")
+                        Logger.d("lookupCity: \n${sortedLocations}")
                     }
                 }
             }
@@ -437,17 +437,17 @@ class HomeViewModel(
                         locationId, now
                     ))
                     if (nowResult <= 0){
-                        LogUtil.w("同步${location.name}的实时天气失败：插入数据库失败")
+                        Logger.w("同步${location.name}的实时天气失败：插入数据库失败")
                     }
                     onComplete(now)
                 } else {
-                    LogUtil.w("同步${location.name}的实时天气失败：响应状态${nowResponse.isSuccess}，错误码${nowResponse.getOrNull()?.code}")
+                    Logger.w("同步${location.name}的实时天气失败：响应状态${nowResponse.isSuccess}，错误码${nowResponse.getOrNull()?.code}")
                 }
             } catch (e: Exception) {
-                LogUtil.w("同步${location.name}的实时天气失败：${e.message}")
+                Logger.w("同步${location.name}的实时天气失败：${e.message}")
             }
         } else {
-            LogUtil.e("syncNowForLocation: 位置不存在")
+            Logger.e("syncNowForLocation: 位置不存在")
         }
     }
 
@@ -470,17 +470,17 @@ class HomeViewModel(
                         hourly
                     ))
                     if (hourlyResult <= 0) {
-                        LogUtil.w("同步${location.name}的逐小时天气失败：插入数据库失败")
+                        Logger.w("同步${location.name}的逐小时天气失败：插入数据库失败")
                     }
                     onComplete(hourly)
                 } else {
-                    LogUtil.w("同步${location.name}的逐小时天气失败：响应状态${hourlyResponse.isSuccess}，错误码${hourlyResponse.getOrNull()?.code}")
+                    Logger.w("同步${location.name}的逐小时天气失败：响应状态${hourlyResponse.isSuccess}，错误码${hourlyResponse.getOrNull()?.code}")
                 }
             } catch (e: Exception) {
-                LogUtil.w("同步${location.name}的逐小时天气失败：${e.message}")
+                Logger.w("同步${location.name}的逐小时天气失败：${e.message}")
             }
         } else {
-            LogUtil.e("syncHourlyForLocation: 位置不存在")
+            Logger.e("syncHourlyForLocation: 位置不存在")
         }
     }
 
@@ -503,17 +503,17 @@ class HomeViewModel(
                         daily
                     ))
                     if (dailyResult <= 0) {
-                        LogUtil.w("同步${location.name}的每日天气失败：插入数据库失败")
+                        Logger.w("同步${location.name}的每日天气失败：插入数据库失败")
                     }
                     onComplete(daily)
                 } else {
-                    LogUtil.w("同步${location.name}的每日天气失败：响应状态${dailyResponse.isSuccess}，错误码${dailyResponse.getOrNull()?.code}")
+                    Logger.w("同步${location.name}的每日天气失败：响应状态${dailyResponse.isSuccess}，错误码${dailyResponse.getOrNull()?.code}")
                 }
             } catch (e: Exception) {
-                LogUtil.w("同步${location.name}的每日天气失败：${e.message}")
+                Logger.w("同步${location.name}的每日天气失败：${e.message}")
             }
         } else {
-            LogUtil.e("syncDailyForLocation: 位置不存在")
+            Logger.e("syncDailyForLocation: 位置不存在")
         }
     }
 }
