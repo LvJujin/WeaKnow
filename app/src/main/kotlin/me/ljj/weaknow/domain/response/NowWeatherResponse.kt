@@ -27,6 +27,6 @@ data class Now(
     val precip: String,
     val pressure: String,
     val vis: String,
-    val cloud: String = "",
-    val dew: String = ""
+    val cloud: String? = null,
+    val dew: String? = null
 )

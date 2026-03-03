@@ -24,7 +24,7 @@ import me.ljj.weaknow.data.local.entity.WeatherIndexEntity
 
 @Database(
     entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class, AirQualityEntity::class, WeatherIndexEntity::class],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 @TypeConverters(HourlyConverters::class, DailyConverters::class, AirQualityConverters::class, WeatherIndexConverters::class)
@@ -39,7 +39,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "weaknow"
                 )
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(true)
                     .build()
                 INSTANCE = instance
                 instance

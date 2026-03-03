@@ -15,10 +15,10 @@ data class DailyWeatherResponse(
  */
 data class Daily(
     val fxDate: String,
-    val sunrise: String = "",
-    val sunset: String = "",
-    val moonrise: String = "",
-    val moonset: String = "",
+    val sunrise: String? = null,
+    val sunset: String? = null,
+    val moonrise: String? = null,
+    val moonset: String? = null,
     val moonPhase: String,
     val moonPhaseIcon: String,
     val tempMax: String,
@@ -40,5 +40,5 @@ data class Daily(
     val humidity: String,
     val pressure: String,
     val vis: String,
-    val cloud: String = ""
+    val cloud: String? = null
 )

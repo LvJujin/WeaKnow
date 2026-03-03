@@ -24,8 +24,8 @@ data class Hourly(
     val windSpeed: String,
     val humidity: String,
     val precip: String,
-    val pop: String = "",
+    val pop: String? = null,
     val pressure: String,
-    val cloud: String = "",
-    val dew: String = ""
+    val cloud: String? = null,
+    val dew: String? = null
 )

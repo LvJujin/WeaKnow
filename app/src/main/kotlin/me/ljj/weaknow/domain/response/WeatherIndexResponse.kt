@@ -25,9 +25,10 @@ data class WeatherIndexDaily(
     val name: String,
     val level: String,
     val category: String,
-    val text: String = ""
+    val text: String? = null
 )
 
+@Suppress("unused")
 enum class WeatherIndexType(val value: Int) {
     ALL(0),              // 全部天气指数
     SPORT(1),            // 运动指数

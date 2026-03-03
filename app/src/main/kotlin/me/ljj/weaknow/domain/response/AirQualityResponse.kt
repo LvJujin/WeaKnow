@@ -16,8 +16,8 @@ data class AirQualityIndex(
     val name: String,
     val aqi: Double,
     val aqiDisplay: String,
-    val level: String = "",
-    val category: String = "",
+    val level: String? = null,
+    val category: String? = null,
     val color: Color,
     val primaryPollutant: PrimaryPollutant,
     val health: HealthInfo
@@ -31,19 +31,19 @@ data class Color(
 )
 
 data class PrimaryPollutant(
-    val code: String = "",
-    val name: String = "",
-    val fullName: String = ""
+    val code: String? = null,
+    val name: String? = null,
+    val fullName: String? = null
 )
 
 data class HealthInfo(
-    val effect: String = "",
+    val effect: String? = null,
     val advice: HealthAdvice
 )
 
 data class HealthAdvice(
-    val generalPopulation: String = "",
-    val sensitivePopulation: String = ""
+    val generalPopulation: String? = null,
+    val sensitivePopulation: String? = null
 )
 
 data class Pollutant(
@@ -60,12 +60,12 @@ data class Concentration(
 )
 
 data class PollutantSubIndex(
-    val code: String = "",
+    val code: String? = null,
     val aqi: Double?,
     val aqiDisplay: String
 )
 
 data class Station(
-    val id: String = "",
+    val id: String? = null,
     val name: String
 )
