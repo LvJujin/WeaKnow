@@ -3,9 +3,12 @@
 package me.ljj.weaknow.ui.activity
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -34,6 +37,7 @@ import me.ljj.weaknow.ui.screen.Navigation
 import me.ljj.weaknow.ui.theme.WeaKnowTheme
 import me.ljj.weaknow.viewmodel.HomeViewModel
 import me.ljj.weaknow.viewmodel.HomeViewModelFactory
+import androidx.core.net.toUri
 
 class HomeActivity : ComponentActivity() {
     private var exitJob: Job? = null
@@ -73,6 +77,23 @@ class HomeActivity : ComponentActivity() {
         }
         if (permissionsToRequest.isNotEmpty()) {
             locationPermissionLauncher.launch(permissionsToRequest)
+        }
+        checkAndRequestManageStoragePermission()
+    }
+
+    private fun checkAndRequestManageStoragePermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                intent.data = "package:$packageName".toUri()
+                try {
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    // 如果上面的 Intent 失败，尝试打开更通用的设置页面
+                    val generalIntent = Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+                    startActivity(generalIntent)
+                }
+            }
         }
     }
 

@@ -8,10 +8,13 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.amap.api.location.AMapLocationClient
 import me.ljj.weaknow.core.util.Logger
+import me.ljj.weaknow.core.config.appModules
 import me.ljj.weaknow.data.worker.NowWeatherSyncWorker
 import me.ljj.weaknow.data.worker.LongTermWeatherSyncWorker
 import me.ljj.weaknow.data.worker.MidTermWeatherSyncWorker
 import me.ljj.weaknow.data.worker.ShortTermWeatherSyncWorker
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -29,6 +32,10 @@ class WeaKnowApplication : Application() {
                         Locale.getDefault()
                     ).format(Date(startTime))
         )
+        startKoin {
+            androidContext(this@WeaKnowApplication)
+            modules(appModules)
+        }
         initAMap()
         initWorkManager()
     }

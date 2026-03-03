@@ -8,13 +8,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.repository.QWeatherRepository
-import org.koin.java.KoinJavaComponent.inject
 
 class MidTermWeatherSyncWorker(
     context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
-    private val qWeatherRepository: QWeatherRepository by inject(QWeatherRepository::class.java)
+    private val qWeatherRepository: QWeatherRepository = QWeatherRepository(applicationContext)
 
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {
@@ -25,6 +24,7 @@ class MidTermWeatherSyncWorker(
                 Logger.d("MidTermWeatherSyncWorker同步天气数据完毕")
                 Result.success(workDataOf("status" to "success"))
             } catch (e: Exception) {
+                Logger.writeToFile(Logger.LogLevel.ERROR, "MidTermWeatherSyncWorker同步天气数据失败：\n${e.stackTraceToString()}")
                 Logger.d("MidTermWeatherSyncWorker同步天气数据失败")
                 Result.failure(workDataOf("error" to e.message))
             }

@@ -26,6 +26,7 @@ class QWeatherRepository(context: Context) {
     private val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(context))
     private val prefRepository = PrefRepository(context)
 
+    /* 组合方法 */
     suspend fun syncNowWeather() {
         try {
             val locations = databaseRepository.locationDao().getLocations()
@@ -111,6 +112,7 @@ class QWeatherRepository(context: Context) {
         }
     }
 
+    /* 原子方法 */
     suspend fun syncLongTermWeather() {
         try {
             val locations = databaseRepository.locationDao().getLocations()
