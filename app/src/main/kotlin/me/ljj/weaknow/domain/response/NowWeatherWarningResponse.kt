@@ -35,7 +35,11 @@ data class Alert(
 data class MessageType(
     val code: String,
     val supersedes: List<String> = emptyList()
-)
+) {
+    init {
+        require(code in MessageTypeCode.entries.map { it.value }) { "非法的MessageType.code值：$code"}
+    }
+}
 
 data class EventType(
     val name: String,
@@ -49,3 +53,9 @@ data class WarningColor(
     val blue: Int,
     val alpha: Int
 )
+
+enum class MessageTypeCode(val value: String) {
+    ALERT("alert"),
+    UPDATE("update"),
+    CANCEL("cancel")
+}

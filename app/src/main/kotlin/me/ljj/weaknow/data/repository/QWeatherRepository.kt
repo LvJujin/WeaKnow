@@ -7,6 +7,7 @@ import me.ljj.weaknow.core.constant.Key.QWEATHER_API_KEY
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.local.database.AppDatabase
 import me.ljj.weaknow.data.local.entity.AirQualityEntity
+import me.ljj.weaknow.data.local.entity.AlertEntity
 import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyEntity
 import me.ljj.weaknow.data.local.entity.NowEntity
@@ -16,7 +17,9 @@ import me.ljj.weaknow.domain.response.AirQualityResponse
 import me.ljj.weaknow.domain.response.CityLookupResponse
 import me.ljj.weaknow.domain.response.DailyWeatherResponse
 import me.ljj.weaknow.domain.response.HourlyWeatherResponse
+import me.ljj.weaknow.domain.response.MessageTypeCode
 import me.ljj.weaknow.domain.response.NowWeatherResponse
+import me.ljj.weaknow.domain.response.NowWeatherWarningResponse
 import me.ljj.weaknow.domain.response.WeatherIndexResponse
 import me.ljj.weaknow.domain.response.WeatherIndexType
 import kotlin.text.toInt
@@ -112,7 +115,6 @@ class QWeatherRepository(context: Context) {
         }
     }
 
-    /* 原子方法 */
     suspend fun syncLongTermWeather() {
         try {
             val locations = databaseRepository.locationDao().getLocations()
@@ -144,6 +146,55 @@ class QWeatherRepository(context: Context) {
         }
     }
 
+    suspend fun syncNowWeatherWarning() {
+        try {
+            val locations = databaseRepository.locationDao().getLocations()
+            if (locations != null) {
+                for (location in locations) {
+                    val nowWeatherWarningResponse = getNowWeatherWarning(location.longitude, location.latitude)
+                    if (nowWeatherWarningResponse.isSuccess && nowWeatherWarningResponse.getOrNull()?.alerts?.isNotEmpty() == true) {
+                        Logger.d("获取${location.name}的实时天气预警成功")
+                        val alerts = nowWeatherWarningResponse.getOrNull()?.alerts!!
+                        val attributions = nowWeatherWarningResponse.getOrNull()?.metadata?.attributions!!
+                        for (alert in alerts) {
+                            when (alert.messageType.code) {
+                                MessageTypeCode.ALERT.value -> {
+                                    val result = databaseRepository.alertDao().insertAlert(AlertEntity(
+                                        location.id, alert, attributions
+                                    ))
+                                    if (result <=0 ) {
+                                        Logger.writeToFile(Logger.LogLevel.ERROR, "同步天气预警出错：插入${location.name}的数据失败\n${alert}")
+                                    } else {
+                                        Logger.d("插入${location.name}的天气预警成功")
+                                    }
+                                }
+                                MessageTypeCode.UPDATE.value -> {
+                                    val result = databaseRepository.alertDao().updateAlertWithSupersedes(AlertEntity(
+                                        location.id, alert, attributions
+                                    ), alert.messageType.supersedes)
+                                    if (result <=0 ) {
+                                        Logger.writeToFile(Logger.LogLevel.ERROR, "同步天气预警出错：更新${location.name}的数据失败\n${alert}")
+                                    } else {
+                                        Logger.d("更新${location.name}的天气预警成功")
+                                    }
+                                }
+                                MessageTypeCode.CANCEL.value -> {
+                                    val result = databaseRepository.alertDao().deleteAlertsByAlertIds(alert.messageType.supersedes)
+                                    if (result >0) {
+                                        Logger.d("取消${location.name}的${alert.messageType.supersedes}的预警成功")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Logger.writeToFile(Logger.LogLevel.ERROR, "同步天气预警出错：${e.message}")
+        }
+    }
+
+    /* 原子方法 */
     suspend fun getNowWeather(longitude: Double, latitude: Double): Result<NowWeatherResponse> {
         return try {
             val location = "$longitude,$latitude"
@@ -209,7 +260,7 @@ class QWeatherRepository(context: Context) {
         }
     }
 
-    suspend fun lookupCity(location: String, number: Int, lang: String): Result<CityLookupResponse> {
+    suspend fun lookupCity(location: String, number: Int, lang: String = "zh"): Result<CityLookupResponse> {
         return try {
             val response = apiService.lookupCity(
                 QWEATHER_API_KEY,
@@ -265,6 +316,28 @@ class QWeatherRepository(context: Context) {
             if (response.isSuccessful) {
                 response.body()?.let { weatherIndexResponse ->
                     Result.success(weatherIndexResponse)
+                } ?: Result.failure(Exception("空白的响应"))
+            } else {
+                Result.failure(Exception("API错误: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun getNowWeatherWarning(longitude: Double, latitude: Double, lang: String = "zh"): Result<NowWeatherWarningResponse> {
+        return try {
+            val response = apiService.getNowWeatherWarning(
+                QWEATHER_API_KEY,
+                PACKAGE_NAME,
+                CERT_SHA1,
+                longitude,
+                latitude,
+                lang
+            )
+            if (response.isSuccessful) {
+                response.body()?.let { nowWeatherWarningResponse ->
+                    Result.success(nowWeatherWarningResponse)
                 } ?: Result.failure(Exception("空白的响应"))
             } else {
                 Result.failure(Exception("API错误: ${response.code()}"))

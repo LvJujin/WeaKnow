@@ -13,6 +13,7 @@ import me.ljj.weaknow.data.worker.NowWeatherSyncWorker
 import me.ljj.weaknow.data.worker.LongTermWeatherSyncWorker
 import me.ljj.weaknow.data.worker.MidTermWeatherSyncWorker
 import me.ljj.weaknow.data.worker.ShortTermWeatherSyncWorker
+import me.ljj.weaknow.manager.NowWeatherWarningManager
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import java.text.SimpleDateFormat
@@ -25,6 +26,10 @@ class WeaKnowApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        startKoin {
+            androidContext(this@WeaKnowApplication)
+            modules(appModules)
+        }
         Logger.d(
             "WeaKnow启动时间：" + "\n" +
                     SimpleDateFormat(
@@ -32,11 +37,8 @@ class WeaKnowApplication : Application() {
                         Locale.getDefault()
                     ).format(Date(startTime))
         )
-        startKoin {
-            androidContext(this@WeaKnowApplication)
-            modules(appModules)
-        }
         initAMap()
+        initNowWeatherWarningService()
         initWorkManager()
     }
 
@@ -89,5 +91,12 @@ class WeaKnowApplication : Application() {
             ExistingPeriodicWorkPolicy.KEEP,
             longTermWorkRequest
         )
+    }
+
+    private fun initNowWeatherWarningService() {
+        NowWeatherWarningManager.init(this@WeaKnowApplication)
+        if (!NowWeatherWarningManager.isServiceRunning()) {
+            NowWeatherWarningManager.startService()
+        }
     }
 }

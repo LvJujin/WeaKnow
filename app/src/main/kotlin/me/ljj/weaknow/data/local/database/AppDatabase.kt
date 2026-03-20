@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import me.ljj.weaknow.data.local.dao.AirQualityDao
+import me.ljj.weaknow.data.local.dao.AlertDao
 import me.ljj.weaknow.data.local.dao.DailyDao
 import me.ljj.weaknow.data.local.dao.HourlyDao
 import me.ljj.weaknow.data.local.dao.LocationDao
@@ -13,6 +14,8 @@ import me.ljj.weaknow.data.local.dao.NowDao
 import me.ljj.weaknow.data.local.dao.WeatherIndexDao
 import me.ljj.weaknow.data.local.entity.AirQualityConverters
 import me.ljj.weaknow.data.local.entity.AirQualityEntity
+import me.ljj.weaknow.data.local.entity.AlertConverters
+import me.ljj.weaknow.data.local.entity.AlertEntity
 import me.ljj.weaknow.data.local.entity.DailyConverters
 import me.ljj.weaknow.data.local.entity.DailyEntity
 import me.ljj.weaknow.data.local.entity.HourlyConverters
@@ -23,11 +26,12 @@ import me.ljj.weaknow.data.local.entity.WeatherIndexConverters
 import me.ljj.weaknow.data.local.entity.WeatherIndexEntity
 
 @Database(
-    entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class, AirQualityEntity::class, WeatherIndexEntity::class],
-    version = 6,
+    entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class, AirQualityEntity::class, WeatherIndexEntity::class, AlertEntity::class],
+    version = 7,
     exportSchema = false
 )
-@TypeConverters(HourlyConverters::class, DailyConverters::class, AirQualityConverters::class, WeatherIndexConverters::class)
+@TypeConverters(HourlyConverters::class, DailyConverters::class, AirQualityConverters::class,
+    WeatherIndexConverters::class, AlertConverters::class)
 abstract class AppDatabase : RoomDatabase() {
     companion object {
         @Volatile
@@ -53,4 +57,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun dailyDao(): DailyDao
     abstract fun airQualityDao(): AirQualityDao
     abstract fun weatherIndexDao(): WeatherIndexDao
+    abstract fun alertDao(): AlertDao
 }

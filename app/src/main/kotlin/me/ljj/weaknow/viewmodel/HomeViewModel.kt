@@ -410,7 +410,7 @@ class HomeViewModel(
         keyWord: String
     ) {
         viewModelScope.launch {
-            val result = qWeatherRepository.lookupCity(keyWord, 20, "zh") // TODO 设置
+            val result = qWeatherRepository.lookupCity(keyWord, 20)
             if (result.isSuccess && result.getOrNull()?.code?.toInt() == 200) {
                 result.getOrNull()?.location.let { locations ->
                     if (locations != null) {

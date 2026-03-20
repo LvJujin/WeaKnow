@@ -18,6 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
@@ -37,7 +38,6 @@ import me.ljj.weaknow.ui.screen.Navigation
 import me.ljj.weaknow.ui.theme.WeaKnowTheme
 import me.ljj.weaknow.viewmodel.HomeViewModel
 import me.ljj.weaknow.viewmodel.HomeViewModelFactory
-import androidx.core.net.toUri
 
 class HomeActivity : ComponentActivity() {
     private var exitJob: Job? = null
@@ -45,7 +45,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        checkAndRequestPermission()
+        checkAndRequestPermissions()
         initDispatcher()
         initObserver()
         initViewModel()
@@ -57,7 +57,12 @@ class HomeActivity : ComponentActivity() {
         }
     }
 
-    private fun checkAndRequestPermission() {
+    private fun checkAndRequestPermissions() {
+        checkAndRequestCommonPermission()
+        checkAndRequestManageStoragePermission()
+    }
+
+    private fun checkAndRequestCommonPermission() {
         val permissions = mutableListOf(
             Manifest.permission.ACCESS_FINE_LOCATION
         )
@@ -78,7 +83,6 @@ class HomeActivity : ComponentActivity() {
         if (permissionsToRequest.isNotEmpty()) {
             locationPermissionLauncher.launch(permissionsToRequest)
         }
-        checkAndRequestManageStoragePermission()
     }
 
     private fun checkAndRequestManageStoragePermission() {
