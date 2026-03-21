@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.ChevronLeft
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.DirectionsCar
@@ -64,7 +66,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,6 +100,7 @@ import me.ljj.weaknow.core.util.Judge.parseMonthDay
 import me.ljj.weaknow.core.util.Judge.parseWeekDay
 import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.domain.model.UserLocation
+import me.ljj.weaknow.domain.response.Alert
 import me.ljj.weaknow.domain.response.Daily
 import me.ljj.weaknow.domain.response.Hourly
 import me.ljj.weaknow.domain.response.Now
@@ -103,11 +108,11 @@ import me.ljj.weaknow.domain.response.WeatherIndexType
 import me.ljj.weaknow.ui.component.PressureGauge
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
-import me.ljj.weaknow.ui.layout.SquareCardGrid
 import me.ljj.weaknow.ui.component.TopTitleBar
-import me.ljj.weaknow.ui.layout.VerticalCardGrid
 import me.ljj.weaknow.ui.component.WeatherIndexDescription
 import me.ljj.weaknow.ui.component.WeatherIndexGridItem
+import me.ljj.weaknow.ui.layout.SquareCardGrid
+import me.ljj.weaknow.ui.layout.VerticalCardGrid
 import me.ljj.weaknow.ui.layout.WeatherIndexContent
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
@@ -403,9 +408,7 @@ fun WeatherArea(
     locations: List<UserLocation>
 ) {
     val scope = rememberCoroutineScope()
-    val locationIndex by viewModel.index.collectAsState()
     var isRefreshing by remember { mutableStateOf(false) }
-    val showTips by remember { mutableStateOf(true) }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
@@ -419,17 +422,17 @@ fun WeatherArea(
         },
         contentAlignment = Alignment.TopCenter
     ) {
-        val safeInitialPage = if (locations.isNotEmpty()) {
-            locationIndex.coerceIn(0, locations.size - 1)
-        } else { 0 }
         val currentPage = viewModel.index.collectAsState()
+        val safeInitialPage = if (locations.isNotEmpty()) {
+            currentPage.value.coerceIn(0, locations.size - 1)
+        } else { 0 }
         val pagerState = rememberPagerState(
             initialPage = safeInitialPage,
             pageCount = { locations.size }
         )
         LaunchedEffect(pagerState) {
             snapshotFlow { pagerState.currentPage }.collectLatest { page ->
-                if (page != currentPage.value && pagerState.isScrollInProgress) {
+                if (page != currentPage.value) {
                     viewModel.changeIndex(page)
                 }
             }
@@ -441,28 +444,32 @@ fun WeatherArea(
         }
         HorizontalPager(
             state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
+            beyondViewportPageCount = 1,
+            pageSpacing = Padding.CARD_BETWEEN,
             flingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
                 snapPositionalThreshold = 0.3f
             )
-        ) {
-            val nowWeather = viewModel.nowWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-            val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-            val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
+        ) { page ->
+            val index = page.coerceIn(0, (locations.size - 1))
+            val nowWeather = viewModel.nowWeathers.collectAsState().value[index]
+            val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[index]
+            val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[index]
+            val alerts = viewModel.alerts.collectAsState().value[index]
             val weatherIconType by viewModel.weatherIconType.collectAsState()
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = Padding.AREA_INNER),
+                modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
                 item {
                     NowWeatherForecast(nowWeather, dailyWeathers)
                 }
-                if (showTips) {
+                if (!alerts.isNullOrEmpty()) {
                     item {
-                        Warning()
+                        Alert(alerts)
                     }
                 }
                 item {
@@ -472,28 +479,16 @@ fun WeatherArea(
                     DailyWeatherForecast(dailyWeathers, weatherIconType)
                 }
                 item {
-                    TipsArea(viewModel, locations, locationIndex)
+                    TipsArea(viewModel, locations, index)
                 }
                 item {
-                    LivingIndexCard(viewModel, locations, locationIndex)
+                    LivingIndexCard(viewModel, locations, index)
                 }
                 item {
                     DataSourceStatement(weatherIconType)
                 }
             }
         }
-    }
-}
-
-@Composable
-fun Warning() {
-    RoundedCornerCard(
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(
-            text = "提示",
-            style = MaterialTheme.typography.titleLarge
-        )
     }
 }
 
@@ -519,6 +514,79 @@ fun NowWeatherForecast(
             "${nowWeather?.text}",
             fontSize = 18.sp
         )
+    }
+}
+
+@Composable
+fun Alert(
+    alerts: List<Pair<Alert, List<String>>>
+) {
+    val pagerState = rememberPagerState(
+        initialPage = 0,
+        pageCount = { alerts.size }
+    )
+    val hasLeft = pagerState.currentPage > 0
+    val hasRight = pagerState.currentPage < pagerState.pageCount - 1
+    RoundedCornerCard(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Default.ChevronLeft,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(width = 8.dp, height = 16.dp)
+                    .scale(scaleX = 1.5f, scaleY = 3f)
+                    .then(if (hasLeft) Modifier.alpha(0.5f) else Modifier.alpha(0f))
+            )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.weight(1f),
+                beyondViewportPageCount = 1,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapPositionalThreshold = 0.3f
+                )
+            ) { page ->
+                val alert = alerts[page]
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(Padding.WIDGET_INNER),
+                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        QWeatherIcon(
+                            alert.first.icon
+                        )
+                        Text(
+                            text = alert.first.eventType.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+                    Text(
+                        text = alert.first.headline,
+                        style = MaterialTheme.typography.bodyLarge,
+                        minLines = 2
+                    )
+                }
+            }
+            Icon(
+                Icons.Default.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(width = 8.dp, height = 16.dp)
+                    .scale(scaleX = 1.5f, scaleY = 3f)
+                    .then(if (hasRight) Modifier.alpha(0.5f) else Modifier.alpha(0f))
+            )
+        }
     }
 }
 

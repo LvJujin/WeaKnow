@@ -16,7 +16,7 @@ object NowWeatherWarningManager {
 
     private fun getContext(): Context {
         return context ?:
-        throw IllegalStateException("NowWeatherWarningManager 未初始化，请先调用 initialize() 方法")
+        throw IllegalStateException("NowWeatherWarningManager 未初始化，请先调用 init() 方法")
     }
 
     fun startService() {
@@ -32,18 +32,7 @@ object NowWeatherWarningManager {
         }
     }
 
-    fun stopService() {
-        try {
-            val context = getContext()
-            val intent = Intent(context, NowWeatherWarningService::class.java)
-            context.stopService(intent)
-            Logger.writeToFile(Logger.LogLevel.INFO, "已停止天气预警同步服务")
-        } catch (e: Exception) {
-            Logger.e("停止天气预警同步服务时出错：${e.message}")
-        }
-    }
-
     fun isServiceRunning(): Boolean {
-        return NowWeatherWarningService.isServiceRunning()
+        return NowWeatherWarningService.isRunning()
     }
 }

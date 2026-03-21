@@ -259,6 +259,7 @@ fun LocationCard(
             .onGloballyPositioned { coordinates ->
                 cardHeight.floatValue = coordinates.size.height.toFloat() },
         color = MaterialTheme.colorScheme.primary,
+        clickable = true,
         onClick = {
             viewModel.changeIndex(index)
             navController.navigate(Screen.Home.route) {

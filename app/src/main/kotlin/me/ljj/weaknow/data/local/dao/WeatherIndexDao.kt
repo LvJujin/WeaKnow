@@ -15,5 +15,5 @@ interface WeatherIndexDao {
     suspend fun getWeatherIndicesByLocationId(locationId: Int): List<WeatherIndexEntity>
 
     @Query("DELETE FROM weather_index WHERE locationId = :locationId")
-    suspend fun deleteWeatherIndexByLocationId(locationId: Int): Int
+    suspend fun deleteWeatherIndicesByLocationId(locationId: Int): Int
 }

@@ -30,7 +30,7 @@ class NowWeatherWarningService : Service() {
 
         private var isRunning = false
 
-        fun isServiceRunning(): Boolean = isRunning
+        fun isRunning(): Boolean = isRunning
     }
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)

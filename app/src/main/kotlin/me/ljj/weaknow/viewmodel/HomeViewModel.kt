@@ -24,6 +24,7 @@ import me.ljj.weaknow.domain.model.LookupLocation
 import me.ljj.weaknow.domain.model.UserLocation
 import me.ljj.weaknow.domain.response.AMapSearchResponse
 import me.ljj.weaknow.domain.response.AirQualityIndex
+import me.ljj.weaknow.domain.response.Alert
 import me.ljj.weaknow.domain.response.Daily
 import me.ljj.weaknow.domain.response.Hourly
 import me.ljj.weaknow.domain.response.Now
@@ -54,6 +55,8 @@ class HomeViewModel(
     val airQuality: StateFlow<Map<Int, Pair<List<AirQualityIndex>, List<Pollutant>>>> = _airQuality
     private val _weatherIndices = MutableStateFlow<Map<Int, List<WeatherIndexDaily>>>(emptyMap())
     val weatherIndices: StateFlow<Map<Int, List<WeatherIndexDaily>>> = _weatherIndices
+    private val _alerts = MutableStateFlow<Map<Int, List<Pair<Alert, List<String>>>>>(emptyMap())
+    val alerts: StateFlow<Map<Int, List<Pair<Alert, List<String>>>>> = _alerts
     private val _lookupResult = MutableStateFlow<List<LookupLocation>>(emptyList())
     val lookupResult: StateFlow<List<LookupLocation>> = _lookupResult
     // 设置属性
@@ -123,6 +126,7 @@ class HomeViewModel(
             val newDailyMap = mutableMapOf<Int, List<Daily>>()
             val newAirQualityMap = mutableMapOf<Int, Pair<List<AirQualityIndex>, List<Pollutant>>>()
             val newWeatherIndicesMap = mutableMapOf<Int, List<WeatherIndexDaily>>()
+            val newAlertMap = mutableMapOf<Int, List<Pair<Alert, List<String>>>>()
             userLocationList?.forEachIndexed { index, location ->
                 try {
                     val now = databaseRepository.nowDao().getNowByLocationId(location.id)?.now
@@ -147,6 +151,10 @@ class HomeViewModel(
                     val weatherIndices = databaseRepository.weatherIndexDao().getWeatherIndicesByLocationId(location.id)
                     val dailies = weatherIndices.flatMap { it.daily }
                     newWeatherIndicesMap[index] = dailies
+                    val alerts = databaseRepository.alertDao().getAlertsByLocationId(location.id)
+                    newAlertMap[index] = alerts.map {
+                        Pair(it.alert, it.attributions)
+                    }
                 } catch (e: Exception) {
                     Logger.d("获取位置 ${location.name} 天气失败: ${e.message}")
                 }
@@ -161,6 +169,7 @@ class HomeViewModel(
             _dailyWeathers.value = newDailyMap
             _airQuality.value = newAirQualityMap
             _weatherIndices.value = newWeatherIndicesMap
+            _alerts.value = newAlertMap
         } catch (e: Exception) {
             Logger.d("更新所在地及其天气失败: ${e.message}")
         }
@@ -198,7 +207,12 @@ class HomeViewModel(
                     val nowAffected = databaseRepository.nowDao().deleteNowByLocationId(id)
                     val hourlyAffected = databaseRepository.hourlyDao().deleteHourlyByLocationId(id)
                     val dailyAffected = databaseRepository.dailyDao().deleteDailyByLocationId(id)
-                    Logger.d("deleteLocation: 实时天气$nowAffected，逐小时天气$hourlyAffected，每日天气$dailyAffected")
+                    val airQualityAffected = databaseRepository.airQualityDao().deleteAirQualityByLocationId(id)
+                    val weatherIndicesAffected = databaseRepository.weatherIndexDao().deleteWeatherIndicesByLocationId(id)
+                    val alertAffected = databaseRepository.alertDao().deleteAlertByLocationId(id)
+                    Logger.d("deleteLocation: 实时天气$nowAffected，逐小时天气$hourlyAffected，每日天气$dailyAffected，" +
+                            "空气质量$airQualityAffected，天气指数$weatherIndicesAffected，天气预警$alertAffected")
+                    // 重新计算页面索引
                     val index = prefRepository.getCurrentPageIndex()
                     val userLocationList = databaseRepository.locationDao().getLocations() ?: emptyList()
                     if (index >= userLocationList.size) {
