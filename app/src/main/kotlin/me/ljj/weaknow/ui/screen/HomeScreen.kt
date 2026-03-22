@@ -189,7 +189,7 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
                 )
             }
         ) {
-            SettingScreen(context, viewModel, navController)
+            SettingScreen(viewModel, navController)
         }
         composable(
             Screen.About.route,

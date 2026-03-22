@@ -51,7 +51,7 @@ fun AboutScreen(
                         onClick = {
                             navController.navigate(Screen.Home.route) {
                                 launchSingleTop = true
-                                popUpTo(Screen.Setting.route) { inclusive = true }
+                                popUpTo(Screen.About.route) { inclusive = true }
                             }
                         },
                         colors = IconButtonDefaults.iconButtonColors(

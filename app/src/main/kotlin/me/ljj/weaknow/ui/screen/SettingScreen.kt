@@ -1,6 +1,5 @@
 package me.ljj.weaknow.ui.screen
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +31,6 @@ import me.ljj.weaknow.viewmodel.HomeViewModel
 
 @Composable
 fun SettingScreen(
-    context: Context,
     viewModel: HomeViewModel,
     navController: NavController
 ) {
