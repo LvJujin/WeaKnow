@@ -90,6 +90,7 @@ import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
+import me.ljj.weaknow.core.constant.Width
 import me.ljj.weaknow.core.util.Judge.generateFeelsLikeAdvice
 import me.ljj.weaknow.core.util.Judge.generateHumidityAdvice
 import me.ljj.weaknow.core.util.Judge.generatePressureAdvice
@@ -121,7 +122,8 @@ enum class Screen(val route: String) {
     Home("home"),
     UserLocation("userLocation"),
     AddLocation("addLocation"),
-    Setting("setting")
+    Setting("setting"),
+    About("about")
 }
 
 enum class WallPaperType {
@@ -188,6 +190,23 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             }
         ) {
             SettingScreen(context, viewModel, navController)
+        }
+        composable(
+            Screen.About.route,
+            enterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = tween(ANIMATION_TIME)
+                )
+            },
+            exitTransition = {
+                slideOutHorizontally(
+                    targetOffsetX = { fullWidth -> fullWidth },
+                    animationSpec = tween(ANIMATION_TIME)
+                )
+            }
+        ) {
+            AboutScreen(navController)
         }
     }
 }
@@ -287,6 +306,9 @@ fun HomeScreen(
                                 text = { Text("关于") },
                                 onClick = {
                                     expanded = false
+                                    navController.navigate(Screen.About.route) {
+                                        launchSingleTop = true
+                                    }
                                 }
                             )
                         }
@@ -602,13 +624,6 @@ fun HourlyWeatherForecast(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
         ) {
-//            Row(
-//                modifier = Modifier.fillMaxWidth(),
-//            ) {
-//                Icon(Icons.Default.Notifications, contentDescription = "提醒")
-//
-//            }
-//            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             LazyRow(
                 modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
             ) {
@@ -668,7 +683,10 @@ fun DailyWeatherForecast(
                 "近日天气",
                 style = MaterialTheme.typography.titleMedium
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(
+                thickness = Width.BORDER_LINE,
+                color = MaterialTheme.colorScheme.outline
+            )
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()

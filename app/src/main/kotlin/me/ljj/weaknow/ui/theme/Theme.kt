@@ -22,7 +22,7 @@ private val LightColorScheme = lightColorScheme(
     onBackground = Color(0xFF1C1B1F),   // 深灰黑
     surface = Color(0xFFEDF0F3),        // 浅灰蓝
     onSurface = Color(0xFF1C1B1F),      // 深灰黑
-    outline = Color(0xFF919191),        // 深灰黑
+    outline = Color(0xFF919191),        // 浅灰黑
     error = Color(0xFFB3261E)           // 深红
 )
 

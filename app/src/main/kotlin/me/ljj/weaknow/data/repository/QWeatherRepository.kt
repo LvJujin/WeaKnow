@@ -359,13 +359,14 @@ class QWeatherRepository(context: Context) {
     }
 
     /* 远程方法 */
-    suspend fun lookupCity(location: String, number: Int, lang: String = "zh"): Result<CityLookupResponse> {
+    suspend fun lookupCity(location: String, number: Int, range: String = "cn", lang: String = "zh"): Result<CityLookupResponse> {
         return try {
             val response = apiService.lookupCity(
                 QWEATHER_API_KEY,
                 PACKAGE_NAME,
                 CERT_SHA1,
                 location,
+                range,
                 number,
                 lang
             )

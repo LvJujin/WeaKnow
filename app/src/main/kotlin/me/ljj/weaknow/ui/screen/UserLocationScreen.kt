@@ -277,12 +277,14 @@ fun LocationCard(
             ) {
                 Row {
                     Text(
-                        userLocation.district.ifEmpty { userLocation.city }
+                        text = userLocation.district.ifEmpty { userLocation.city },
+                        color = MaterialTheme.colorScheme.onPrimary
                     )
                     if (userLocation.isDefault) {
                         Icon(
                             Icons.Default.LocationOn,
-                            contentDescription = "当前所在地标记"
+                            contentDescription = "当前所在地标记",
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -293,13 +295,24 @@ fun LocationCard(
                     ) {
                         nowWeather?.let { weather ->
                             if (weather.temp.isEmpty() && weather.text.isEmpty()) {
-                                Text("暂无数据")
+                                Text("暂无数据", color = MaterialTheme.colorScheme.onPrimary)
                             } else {
-                                if (weather.temp.isNotEmpty()) Text("${weather.temp}℃")
-                                if (weather.text.isNotEmpty()) Text(weather.text)
+                                if (weather.temp.isNotEmpty())
+                                    Text(
+                                        "${weather.temp}℃",
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                if (weather.text.isNotEmpty())
+                                    Text(
+                                        weather.text,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
                             }
                         } ?: run {
-                            Text("暂无数据")
+                            Text(
+                                "暂无数据",
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
                         }
                     }
                 }

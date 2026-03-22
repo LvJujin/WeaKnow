@@ -6,7 +6,7 @@ object Alpha {
     const val BACKGROUND = 0.5f
     const val CARD = 0.3f
     const val WIDGET = 0.3f
-    const val BORDER = 0.18f
+    const val BORDER = 0.24f
     const val SUB = 0.7f
 }
 
@@ -23,4 +23,8 @@ object Size {
     val BUTTON_ICON = 36.dp
     val ICON = 18.dp
     val ROUNDED_CORNER = 12.dp
+}
+
+object Width {
+    val BORDER_LINE = 1.dp
 }

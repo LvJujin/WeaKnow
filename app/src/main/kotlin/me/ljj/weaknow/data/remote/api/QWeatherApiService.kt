@@ -14,6 +14,17 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface QWeatherApiService {
+    @GET("/geo/v2/city/lookup")
+    suspend fun lookupCity(
+        @Header("X-QW-Api-Key") apiKey: String,
+        @Header("X-Android-Package-Name") packageName: String,
+        @Header("X-Android-Cert") cert: String,
+        @Query("location") location: String,
+        @Query("range") range: String,
+        @Query("number") number: Int,
+        @Query("lang") lang: String
+    ): Response<CityLookupResponse>
+
     @GET("/v7/weather/now")
     suspend fun getNowWeather(
         @Header("X-QW-Api-Key") apiKey: String,
@@ -39,16 +50,6 @@ interface QWeatherApiService {
         @Path("hours") hours: String = "24h",
         @Query("location") location: String
     ): Response<HourlyWeatherResponse>
-
-    @GET("/geo/v2/city/lookup")
-    suspend fun lookupCity(
-        @Header("X-QW-Api-Key") apiKey: String,
-        @Header("X-Android-Package-Name") packageName: String,
-        @Header("X-Android-Cert") cert: String,
-        @Query("location") location: String,
-        @Query("number") number: Int,
-        @Query("lang") lang: String
-    ): Response<CityLookupResponse>
 
     @GET("/airquality/v1/current/{latitude}/{longitude}")
     suspend fun getAirQuality(

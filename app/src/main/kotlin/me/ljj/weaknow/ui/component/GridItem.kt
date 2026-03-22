@@ -13,9 +13,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
+import me.ljj.weaknow.core.constant.Width
 
 /**
  * 网格单元
@@ -46,20 +46,20 @@ fun GridItem(
                     color = borderColor,
                     start = Offset(0f, size.height),
                     end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = Width.BORDER_LINE.toPx()
                 )
                 drawLine(
                     color = borderColor,
                     start = Offset(size.width, 0f),
                     end = Offset(size.width, size.height),
-                    strokeWidth = 1.dp.toPx()
+                    strokeWidth = Width.BORDER_LINE.toPx()
                 )
                 if (showTopBorder) {
                     drawLine(
                         color = borderColor,
                         start = Offset(0f, 0f),
                         end = Offset(size.width, 0f),
-                        strokeWidth = 1.dp.toPx()
+                        strokeWidth = Width.BORDER_LINE.toPx()
                     )
                 }
                 if (showLeftBorder) {
@@ -67,7 +67,7 @@ fun GridItem(
                         color = borderColor,
                         start = Offset(0f, 0f),
                         end = Offset(0f, size.height),
-                        strokeWidth = 1.dp.toPx()
+                        strokeWidth = Width.BORDER_LINE.toPx()
                     )
                 }
             }
@@ -77,9 +77,9 @@ fun GridItem(
         Text(
             text = text,
             color = if (enabled) {
-                MaterialTheme.colorScheme.onPrimary
+                MaterialTheme.colorScheme.onBackground
             } else {
-                MaterialTheme.colorScheme.onPrimary.copy(alpha = Alpha.WIDGET)
+                MaterialTheme.colorScheme.onBackground.copy(alpha = Alpha.WIDGET)
             },
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyLarge,

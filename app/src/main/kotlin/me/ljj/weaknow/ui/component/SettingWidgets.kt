@@ -21,10 +21,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
+import me.ljj.weaknow.core.constant.Width
 
 @Composable
 fun SettingCategory(
@@ -44,7 +44,7 @@ fun SettingCategory(
 fun SettingDivider() {
     HorizontalDivider(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Padding.AREA_INNER),
-        thickness = 1.dp,
+        thickness = Width.BORDER_LINE,
         color = MaterialTheme.colorScheme.outline
     )
 }
