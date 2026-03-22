@@ -1,13 +1,15 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
-
 package me.ljj.weaknow.ui.activity
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -15,8 +17,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -60,16 +60,17 @@ class HomeActivity : ComponentActivity() {
     private fun checkAndRequestPermissions() {
         checkAndRequestCommonPermission()
         checkAndRequestManageStoragePermission()
+        checkAndRequestBatteryOptimizationExemption()
     }
 
     private fun checkAndRequestCommonPermission() {
-        val permissions = mutableListOf(
+        val permissionList = mutableListOf(
             Manifest.permission.ACCESS_FINE_LOCATION
         )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+            permissionList.add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        val permissionsToRequest = permissions.filter { permission ->
+        val permissionsToRequest = permissionList.filter { permission ->
             ContextCompat.checkSelfPermission(this, permission) != PackageManager.PERMISSION_GRANTED
         }.toTypedArray()
         val locationPermissionLauncher = registerForActivityResult(
@@ -98,6 +99,19 @@ class HomeActivity : ComponentActivity() {
                     startActivity(generalIntent)
                 }
             }
+        }
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun checkAndRequestBatteryOptimizationExemption() {
+        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val packageName = packageName
+        if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            val intent = Intent().apply {
+                action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                data = Uri.parse("package:$packageName")
+            }
+            startActivity(intent)
         }
     }
 

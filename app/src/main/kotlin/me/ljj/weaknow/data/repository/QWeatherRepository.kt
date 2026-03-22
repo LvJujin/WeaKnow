@@ -45,7 +45,6 @@ class QWeatherRepository(context: Context) {
                             val warningDeferred = async { syncWeatherWarningForLocation(location.id) }
                             awaitAll(nowDeferred, warningDeferred)
                         }
-                        Logger.d("成功同步${location.name}的实时天气")
                     } catch (e: Exception) {
                         Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的实时天气失败：${e.message}")
                     }
@@ -69,7 +68,6 @@ class QWeatherRepository(context: Context) {
                             val airQualityDeferred = async { syncAirQualityForLocation(location.id) }
                             awaitAll(hourlyDeferred, airQualityDeferred)
                         }
-                        Logger.d("成功同步${location.name}的短时天气")
                     } catch (e: Exception) {
                         Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的短时天气失败：${e.message}")
                     }
@@ -92,7 +90,6 @@ class QWeatherRepository(context: Context) {
                             val dailyDeferred = async { syncDailyForLocation(location.id, days) }
                             awaitAll(dailyDeferred)
                         }
-                        Logger.d("成功同步${location.name}的中时天气")
                     } catch (e: Exception) {
                         Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的中时天气失败：${e.message}")
                     }
@@ -114,7 +111,6 @@ class QWeatherRepository(context: Context) {
                             val weatherIndexDeferred = async { syncWeatherIndexForLocation(location.id) }
                             awaitAll(weatherIndexDeferred)
                         }
-                        Logger.d("成功同步${location.name}的长时天气")
                     } catch (e: Exception) {
                         Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的长时天气失败：${e.message}")
                     }
