@@ -1,6 +1,6 @@
 package me.ljj.weaknow.domain.response
 
-data class NowWeatherWarningResponse(
+data class WeatherWarningResponse(
     val metadata: WarningMetadata,
     val alerts: List<Alert> = emptyList()
 )

@@ -5,7 +5,7 @@ import me.ljj.weaknow.domain.response.CityLookupResponse
 import me.ljj.weaknow.domain.response.DailyWeatherResponse
 import me.ljj.weaknow.domain.response.HourlyWeatherResponse
 import me.ljj.weaknow.domain.response.NowWeatherResponse
-import me.ljj.weaknow.domain.response.NowWeatherWarningResponse
+import me.ljj.weaknow.domain.response.WeatherWarningResponse
 import me.ljj.weaknow.domain.response.WeatherIndexResponse
 import retrofit2.Response
 import retrofit2.http.GET
@@ -70,7 +70,7 @@ interface QWeatherApiService {
     ): Response<WeatherIndexResponse>
 
     @GET("/weatheralert/v1/current/{latitude}/{longitude}")
-    suspend fun getNowWeatherWarning(
+    suspend fun getWeatherWarning(
         @Header("X-QW-Api-Key") apiKey: String,
         @Header("X-Android-Package-Name") packageName: String,
         @Header("X-Android-Cert") cert: String,
@@ -78,5 +78,5 @@ interface QWeatherApiService {
         @Path("latitude") latitude: Double,
         @Query("lang") lang: String,
         @Query("localTime") localTime: Boolean = true
-    ): Response<NowWeatherWarningResponse>
+    ): Response<WeatherWarningResponse>
 }

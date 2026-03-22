@@ -4,18 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.amap.api.location.AMapLocation
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Setting
 import me.ljj.weaknow.core.util.Logger
-import me.ljj.weaknow.data.local.entity.AirQualityEntity
-import me.ljj.weaknow.data.local.entity.DailyEntity
-import me.ljj.weaknow.data.local.entity.HourlyEntity
 import me.ljj.weaknow.data.local.entity.LocationEntity
-import me.ljj.weaknow.data.local.entity.NowEntity
-import me.ljj.weaknow.data.local.entity.WeatherIndexEntity
 import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.DatabaseRepository
 import me.ljj.weaknow.data.repository.PrefRepository
@@ -30,7 +24,6 @@ import me.ljj.weaknow.domain.response.Hourly
 import me.ljj.weaknow.domain.response.Now
 import me.ljj.weaknow.domain.response.Pollutant
 import me.ljj.weaknow.domain.response.WeatherIndexDaily
-import me.ljj.weaknow.domain.response.WeatherIndexType
 
 class HomeViewModel(
     private val qWeatherRepository: QWeatherRepository,
@@ -74,7 +67,7 @@ class HomeViewModel(
             try {
                 updateAll()
                 _updating.value = false
-                syncWeatherForAll()
+                qWeatherRepository.syncWeatherForAll()
                 updateAll()
             } catch (e: Exception) {
                 Logger.e("HomeViewModel初始化失败: ${e.message}")
@@ -87,7 +80,7 @@ class HomeViewModel(
     private fun refresh() {
         viewModelScope.launch {
             getPref()
-            syncWeatherForAll()
+            qWeatherRepository.syncWeatherForAll()
             updateAll()
         }
     }
@@ -105,6 +98,12 @@ class HomeViewModel(
     }
 
     /* 本地方法 */
+    fun syncWeatherForAll() {
+        viewModelScope.launch {
+            qWeatherRepository.syncWeatherForAll()
+        }
+    }
+
     suspend fun updateAll() {
         Logger.d("执行全量更新")
         try {
@@ -306,6 +305,13 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * 关键词搜索城市
+     * @param keyword 搜索关键词
+     * @param citylimit 搜索城市限制
+     * @param onSuccess 成功通知回调，返回搜索结果
+     * @param onFailure 错误通知回调，返回错误信息
+     */
     fun searchKeyword(
         keyword: String,
         citylimit: String,
@@ -324,102 +330,10 @@ class HomeViewModel(
         }
     }
 
-    suspend fun syncWeatherForAll() {
-        Logger.d("执行全量天气同步")
-        val locations = databaseRepository.locationDao().getLocations()
-        locations?.forEach { location ->
-            // 启动并发任务
-            val weatherDeferred = viewModelScope.async { syncWeatherForLocation(location.id) }
-            val airQualityDeferred = viewModelScope.async { syncAirQualityForLocation(location.id) }
-            val weatherIndexDeferred = viewModelScope.async { syncWeatherIndexForLocation(location.id) }
-            // 等待所有任务完成
-            try {
-                weatherDeferred.await()
-                airQualityDeferred.await()
-                weatherIndexDeferred.await()
-            } catch (e: Exception) {
-                Logger.e("同步位置 ${location.name} 失败: ${e.message}")
-            }
-        }
-    }
-
-    private suspend fun syncWeatherForLocation(
-        locationId: Int
-    ) {
-        syncNowForLocation(locationId)
-        syncHourlyForLocation(locationId)
-        syncDailyForLocation(locationId)
-    }
-
-    private suspend fun syncAirQualityForLocation(
-        locationId: Int,
-        onComplete: (List<AirQualityIndex>) -> Unit = {}
-    ) {
-        val location = databaseRepository.locationDao().getLocationById(locationId)
-        if (location != null) {
-            try {
-                val airQualityResponse = qWeatherRepository.getAirQuality(
-                    location.longitude,
-                    location.latitude
-                )
-                val airQuality = airQualityResponse.getOrNull()
-                if (airQualityResponse.isSuccess && airQuality?.indexes?.isNotEmpty() == true) {
-                    val result = databaseRepository.airQualityDao().insertAirQuality(
-                        AirQualityEntity(locationId, airQuality.indexes, airQuality.pollutants))
-                    if (result <= 0) {
-                        Logger.d("同步${location.name}的空气质量失败：插入数据库失败")
-                    }
-                    onComplete(airQuality.indexes)
-                } else {
-                    Logger.d("同步${location.name}的空气质量失败：：响应状态${airQualityResponse.isSuccess}")
-                }
-            } catch (e: Exception) {
-                Logger.d("同步${location.name}的空气质量失败：${e.message}")
-            }
-        } else {
-            Logger.d("syncAirQualityForLocation：位置不存在")
-        }
-    }
-
-    private suspend fun syncWeatherIndexForLocation(
-        locationId: Int,
-        onComplete: (List<WeatherIndexDaily>) -> Unit = {}
-    ) {
-        val location = databaseRepository.locationDao().getLocationById(locationId)
-        if (location != null) {
-            try {
-                val response = qWeatherRepository.getWeatherIndices(
-                    1, // TODO 本地持久化
-                    location.longitude,
-                    location.latitude,
-                    setOf(WeatherIndexType.ALL.value)
-                )
-                if (response.isSuccess && response.getOrNull()?.code?.toInt() == 200) {
-                    val dailies = response.getOrNull()?.daily
-                    if (!dailies.isNullOrEmpty()) {
-                        dailies.groupBy { it.type }.forEach { (type, dailyList) ->
-                            val result = databaseRepository.weatherIndexDao().insertWeatherIndex(
-                                WeatherIndexEntity(locationId, type.toInt(), dailyList)
-                            )
-                            if (result <= 0) {
-                                Logger.d("同步${location.name}的生活指数失败：插入数据库失败")
-                            }
-                        }
-                        onComplete(dailies)
-                    } else {
-                        Logger.w("同步${location.name}的生活指数失败：响应无生活指数数据")
-                    }
-                } else {
-                    Logger.w("同步${location.name}的生活指数失败：响应状态${response.isSuccess}，错误码${response.getOrNull()?.code}")
-                }
-            }  catch (e: Exception) {
-                Logger.w("同步${location.name}的生活指数失败：${e.message}")
-            }
-        } else {
-            Logger.d("syncWeatherIndexForLocation：位置不存在")
-        }
-    }
-
+    /**
+     * 关键词查询城市
+     * @param keyWord 查询关键词
+     */
     fun lookupCity(
         keyWord: String
     ) {
@@ -434,100 +348,6 @@ class HomeViewModel(
                     }
                 }
             }
-        }
-    }
-
-    private suspend fun syncNowForLocation(
-        locationId: Int,
-        onComplete: (now: Now) -> Unit = {}
-    ) {
-        val location = databaseRepository.locationDao().getLocationById(locationId)
-        if (location != null) {
-            try {
-                val nowResponse = qWeatherRepository.getNowWeather(location.longitude, location.latitude)
-                if (nowResponse.isSuccess && nowResponse.getOrNull()?.code?.toInt() == 200) {
-                    val now = nowResponse.getOrNull()?.now!!
-                    val nowResult = databaseRepository.nowDao().insertNow(NowEntity(
-                        locationId, now
-                    ))
-                    if (nowResult <= 0){
-                        Logger.w("同步${location.name}的实时天气失败：插入数据库失败")
-                    }
-                    onComplete(now)
-                } else {
-                    Logger.w("同步${location.name}的实时天气失败：响应状态${nowResponse.isSuccess}，错误码${nowResponse.getOrNull()?.code}")
-                }
-            } catch (e: Exception) {
-                Logger.w("同步${location.name}的实时天气失败：${e.message}")
-            }
-        } else {
-            Logger.e("syncNowForLocation: 位置不存在")
-        }
-    }
-
-    private suspend fun syncHourlyForLocation(
-        locationId: Int,
-        onComplete: (List<Hourly>) -> Unit = {}
-    ) {
-        val location = databaseRepository.locationDao().getLocationById(locationId)
-        if (location != null) {
-            try {
-                val hourlyResponse = qWeatherRepository.getHourlyWeather(
-                    _hourlyWeatherHours.value,
-                    location.longitude,
-                    location.latitude
-                )
-                if (hourlyResponse.isSuccess && hourlyResponse.getOrNull()?.code?.toInt() == 200) {
-                    val hourly = hourlyResponse.getOrNull()?.hourly!!
-                    val hourlyResult = databaseRepository.hourlyDao().insertHourly(HourlyEntity(
-                        locationId,
-                        hourly
-                    ))
-                    if (hourlyResult <= 0) {
-                        Logger.w("同步${location.name}的逐小时天气失败：插入数据库失败")
-                    }
-                    onComplete(hourly)
-                } else {
-                    Logger.w("同步${location.name}的逐小时天气失败：响应状态${hourlyResponse.isSuccess}，错误码${hourlyResponse.getOrNull()?.code}")
-                }
-            } catch (e: Exception) {
-                Logger.w("同步${location.name}的逐小时天气失败：${e.message}")
-            }
-        } else {
-            Logger.e("syncHourlyForLocation: 位置不存在")
-        }
-    }
-
-    private suspend fun syncDailyForLocation(
-        locationId: Int,
-        onComplete: (List<Daily>) -> Unit = {}
-    ) {
-        val location = databaseRepository.locationDao().getLocationById(locationId)
-        if (location != null) {
-            try {
-                val dailyResponse = qWeatherRepository.getDailyWeather(
-                    _dailyWeatherDays.value,
-                    location.longitude,
-                    location.latitude
-                )
-                if (dailyResponse.isSuccess && dailyResponse.getOrNull()?.code?.toInt() == 200) {
-                    val daily = dailyResponse.getOrNull()?.daily!!
-                    val dailyResult = databaseRepository.dailyDao().insertDaily(DailyEntity(
-                        locationId,
-                        daily
-                    ))
-                    if (dailyResult <= 0) {
-                        Logger.w("同步${location.name}的每日天气失败：插入数据库失败")
-                    }
-                    onComplete(daily)
-                } else {
-                    Logger.w("同步${location.name}的每日天气失败：响应状态${dailyResponse.isSuccess}，错误码${dailyResponse.getOrNull()?.code}")
-                }
-            } catch (e: Exception) {
-                Logger.w("同步${location.name}的每日天气失败：${e.message}")
-            }
-        } else {
-            Logger.e("syncDailyForLocation: 位置不存在")
         }
     }
 }

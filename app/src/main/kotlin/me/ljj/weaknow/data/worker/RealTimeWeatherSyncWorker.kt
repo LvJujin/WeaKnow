@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.repository.QWeatherRepository
 
-class NowWeatherSyncWorker(
+class RealTimeWeatherSyncWorker(
     context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
@@ -18,14 +18,14 @@ class NowWeatherSyncWorker(
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {
             try {
-                Logger.writeToFile(Logger.LogLevel.INFO, "NowWeatherSyncWorker执行定时任务")
-                Logger.d("NowWeatherSyncWorker正在同步天气数据...")
-                qWeatherRepository.syncNowWeather()
-                Logger.d("NowWeatherSyncWorker同步天气数据完毕")
+                Logger.writeToFile(Logger.LogLevel.INFO, "RealTimeWeatherSyncWorker执行定时任务")
+                Logger.d("RealTimeWeatherSyncWorker正在同步天气数据...")
+                qWeatherRepository.syncRealTimeWeather()
+                Logger.d("RealTimeWeatherSyncWorker同步天气数据完毕")
                 Result.success(workDataOf("status" to "success"))
             } catch (e: Exception) {
-                Logger.writeToFile(Logger.LogLevel.ERROR, "NowWeatherSyncWorker同步天气数据失败：\n${e.stackTraceToString()}")
-                Logger.d("NowWeatherSyncWorker同步天气数据失败")
+                Logger.writeToFile(Logger.LogLevel.ERROR, "RealTimeWeatherSyncWorker同步天气数据失败：\n${e.stackTraceToString()}")
+                Logger.d("RealTimeWeatherSyncWorker同步天气数据失败")
                 Result.failure(workDataOf("error" to e.message))
             }
         }

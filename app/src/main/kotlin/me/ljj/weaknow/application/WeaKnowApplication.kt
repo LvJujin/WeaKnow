@@ -9,11 +9,10 @@ import androidx.work.WorkManager
 import com.amap.api.location.AMapLocationClient
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.core.config.appModules
-import me.ljj.weaknow.data.worker.NowWeatherSyncWorker
+import me.ljj.weaknow.data.worker.RealTimeWeatherSyncWorker
 import me.ljj.weaknow.data.worker.LongTermWeatherSyncWorker
 import me.ljj.weaknow.data.worker.MidTermWeatherSyncWorker
 import me.ljj.weaknow.data.worker.ShortTermWeatherSyncWorker
-import me.ljj.weaknow.manager.NowWeatherWarningManager
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.startKoin
 import java.text.SimpleDateFormat
@@ -38,7 +37,6 @@ class WeaKnowApplication : Application() {
                     ).format(Date(startTime))
         )
         initAMap()
-        initNowWeatherWarningService()
         initWorkManager()
     }
 
@@ -56,13 +54,13 @@ class WeaKnowApplication : Application() {
             .setRequiredNetworkType(NetworkType.CONNECTED) // 需要网络连接
             .build()
         // 实时天气同步任务
-        val nowWorkRequest = PeriodicWorkRequestBuilder<NowWeatherSyncWorker>(
+        val realTimeWorkRequest = PeriodicWorkRequestBuilder<RealTimeWeatherSyncWorker>(
             15, TimeUnit.MINUTES
         ).setConstraints(constraints).addTag("weather").build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "now_weather_sync_work",
+            "real_time_weather_sync_work",
             ExistingPeriodicWorkPolicy.KEEP,
-            nowWorkRequest
+            realTimeWorkRequest
         )
         // 短时天气同步任务
         val shortTermWorkRequest = PeriodicWorkRequestBuilder<ShortTermWeatherSyncWorker>(
@@ -91,12 +89,5 @@ class WeaKnowApplication : Application() {
             ExistingPeriodicWorkPolicy.KEEP,
             longTermWorkRequest
         )
-    }
-
-    private fun initNowWeatherWarningService() {
-        NowWeatherWarningManager.init(this@WeaKnowApplication)
-        if (!NowWeatherWarningManager.isServiceRunning()) {
-            NowWeatherWarningManager.startService()
-        }
     }
 }
