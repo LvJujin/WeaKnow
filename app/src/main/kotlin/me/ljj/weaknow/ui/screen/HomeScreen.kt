@@ -114,6 +114,7 @@ import me.ljj.weaknow.ui.component.WeatherIndexGridItem
 import me.ljj.weaknow.ui.layout.SquareCardGrid
 import me.ljj.weaknow.ui.layout.VerticalCardGrid
 import me.ljj.weaknow.ui.layout.WeatherIndexContent
+import me.ljj.weaknow.ui.theme.ColorUtil
 import me.ljj.weaknow.viewmodel.HomeViewModel
 
 enum class Screen(val route: String) {
@@ -563,9 +564,7 @@ fun Alert(
                         horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        QWeatherIcon(
-                            alert.first.icon
-                        )
+                        QWeatherIcon(alert.first.icon, color = ColorUtil.fromString(alert.first.color.code))
                         Text(
                             text = alert.first.eventType.name,
                             style = MaterialTheme.typography.titleMedium

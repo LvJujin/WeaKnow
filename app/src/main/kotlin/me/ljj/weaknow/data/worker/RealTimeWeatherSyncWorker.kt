@@ -8,12 +8,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.repository.QWeatherRepository
+import org.koin.java.KoinJavaComponent.inject
 
 class RealTimeWeatherSyncWorker(
     context: Context,
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
-    private val qWeatherRepository: QWeatherRepository = QWeatherRepository(applicationContext)
+    private val qWeatherRepository: QWeatherRepository by inject(QWeatherRepository::class.java)
 
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {

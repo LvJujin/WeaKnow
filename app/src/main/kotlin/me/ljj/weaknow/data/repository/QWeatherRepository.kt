@@ -135,7 +135,6 @@ class QWeatherRepository(context: Context) {
                 async {
                     try {
                         syncWeatherForLocation(location.id)
-                        Logger.d("成功同步位置 ${location.name}")
                     } catch (e: Exception) {
                         Logger.e("同步位置 ${location.name} 失败: ${e.message}")
                     }
@@ -350,8 +349,6 @@ class QWeatherRepository(context: Context) {
                                     }
                                 }
                             }
-                        } else {
-                            Logger.writeToFile(Logger.LogLevel.INFO, "${location.name}暂无天气预警")
                         }
                     }
                 } else {
