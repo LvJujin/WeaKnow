@@ -2,6 +2,10 @@ package me.ljj.weaknow.ui.screen
 
 import android.content.Context
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
@@ -80,9 +84,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.R
@@ -124,7 +130,13 @@ enum class Screen(val route: String) {
     UserLocation("userLocation"),
     AddLocation("addLocation"),
     Setting("setting"),
-    About("about")
+    About("about"),
+    Detail("detail/{pageTag}");
+    companion object {
+        fun toPage(pageTag: PageTag): String {
+            return "detail/${pageTag.name}"
+        }
+    }
 }
 
 enum class WallPaperType {
@@ -208,6 +220,32 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             }
         ) {
             AboutScreen(navController)
+        }
+        composable(
+            Screen.Detail.route,
+            arguments = listOf(
+                navArgument("pageTag") { type = NavType.StringType }
+            ),
+            enterTransition = {
+                scaleIn(
+                    initialScale = 0.5f,
+                    animationSpec = tween(ANIMATION_TIME)
+                ) + fadeIn(
+                    animationSpec = tween(ANIMATION_TIME)
+                )
+            },
+            exitTransition = {
+                scaleOut(
+                    targetScale = 0.5f,
+                    animationSpec = tween(ANIMATION_TIME)
+                ) + fadeOut(
+                    animationSpec = tween(ANIMATION_TIME)
+                )
+            }
+        ) { backStackEntry ->
+            val pageTagName = backStackEntry.arguments?.getString("pageTag") ?: PageTag.Hourly.name
+            val pageTag = PageTag.valueOf(pageTagName)
+            DetailScreen(context, viewModel, navController, pageTag)
         }
     }
 }
@@ -420,7 +458,7 @@ fun HomeContent(
                 }
             }
         } else {
-            WeatherArea(context, viewModel, locations)
+            WeatherArea(context, viewModel, navController, locations)
         }
     }
 }
@@ -429,6 +467,7 @@ fun HomeContent(
 fun WeatherArea(
     context: Context,
     viewModel: HomeViewModel,
+    navController: NavController,
     locations: List<UserLocation>
 ) {
     val scope = rememberCoroutineScope()
@@ -498,7 +537,7 @@ fun WeatherArea(
                     }
                 }
                 item {
-                    HourlyWeatherForecast(nowWeather, hourlyWeathers, weatherIconType)
+                    HourlyWeatherForecast(navController, nowWeather, hourlyWeathers, weatherIconType)
                 }
                 item {
                     DailyWeatherForecast(dailyWeathers, weatherIconType)
@@ -615,12 +654,19 @@ fun Alert(
 
 @Composable
 fun HourlyWeatherForecast(
+    navController: NavController,
     nowWeather: Now?,
     hourlyWeathers: List<Hourly>?,
     weatherIconType: Boolean
 ) {
     RoundedCornerCard(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        clickable = true,
+        onClick = {
+            navController.navigate(Screen.toPage(PageTag.Hourly)) {
+                launchSingleTop = true
+            }
+        }
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

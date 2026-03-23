@@ -71,10 +71,9 @@ fun UserLocationScreen(
                 titleContentConstraintType = TitleContentConstraintType.START,
                 leftContent = {
                     IconButton(
-                        onClick = { navController.navigate(Screen.Home.route) {
-                            launchSingleTop = true
-                            popUpTo(Screen.UserLocation.route) { inclusive = true }
-                        } },
+                        onClick = {
+                            navController.popBackStack()
+                        },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )

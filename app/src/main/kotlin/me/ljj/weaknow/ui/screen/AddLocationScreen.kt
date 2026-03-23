@@ -97,7 +97,7 @@ fun AddLocationScreen(
                         leftContent = {
                             IconButton(
                                 onClick = {
-                                    backToUserLocationScreen(navController)
+                                    navController.popBackStack()
                                 },
                                 colors = IconButtonDefaults.iconButtonColors(
                                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -313,7 +313,7 @@ private fun SearchResultArea(
                                                 Toast.makeText(context, "无法获取区县名称，使用城市名称：${aMapLocation.city}", Toast.LENGTH_SHORT).show()
                                             }
                                             saveSelectedLocation(context, viewModel, aMapLocation, false)
-                                            backToUserLocationScreen(navController)
+                                            navController.popBackStack()
                                         },
                                         onFailure = {
                                             Toast.makeText(context, "获取详细位置信息失败", Toast.LENGTH_SHORT).show()
@@ -322,7 +322,7 @@ private fun SearchResultArea(
                                 } else {
                                     // 城市精度
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
-                                    backToUserLocationScreen(navController)
+                                    navController.popBackStack()
                                 }
                             }
                         ) {
@@ -384,7 +384,7 @@ private fun RecommendedCityArea(
                             viewModel.getLocation(
                                 onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, true)
-                                    backToUserLocationScreen(navController)
+                                    navController.popBackStack()
                                 },
                                 onFailure = { _ ->
                                     Toast.makeText(context, "获取位置信息失败", Toast.LENGTH_SHORT).show()
@@ -398,7 +398,7 @@ private fun RecommendedCityArea(
                                 lng, lat,
                                 onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, false)
-                                    backToUserLocationScreen(navController)
+                                    navController.popBackStack()
                                 }
                             ) {
                                 Toast.makeText(context, "获取位置信息失败", Toast.LENGTH_SHORT).show()
@@ -431,12 +431,5 @@ private fun saveSelectedLocation(
         } else {
             Toast.makeText(context, "已有相同的所在地", Toast.LENGTH_SHORT).show()
         }
-    }
-}
-
-private fun backToUserLocationScreen(navController: NavController) {
-    navController.navigate(Screen.UserLocation.route) {
-        launchSingleTop = true
-        popUpTo(Screen.AddLocation.route) { inclusive = true }
     }
 }

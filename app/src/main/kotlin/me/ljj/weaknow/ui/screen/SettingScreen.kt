@@ -42,10 +42,7 @@ fun SettingScreen(
                 leftContent = {
                     IconButton(
                         onClick = {
-                            navController.navigate(Screen.Home.route) {
-                                launchSingleTop = true
-                                popUpTo(Screen.Setting.route) { inclusive = true }
-                            }
+                            navController.popBackStack()
                         },
                         colors = IconButtonDefaults.iconButtonColors(
                             contentColor = MaterialTheme.colorScheme.onPrimary
