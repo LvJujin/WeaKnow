@@ -91,14 +91,15 @@ import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.constant.Width
-import me.ljj.weaknow.core.util.Judge.generateFeelsLikeAdvice
-import me.ljj.weaknow.core.util.Judge.generateHumidityAdvice
-import me.ljj.weaknow.core.util.Judge.generatePressureAdvice
-import me.ljj.weaknow.core.util.Judge.generateVisAdvice
-import me.ljj.weaknow.core.util.Judge.parseHour
-import me.ljj.weaknow.core.util.Judge.parseIsDay
-import me.ljj.weaknow.core.util.Judge.parseMonthDay
-import me.ljj.weaknow.core.util.Judge.parseWeekDay
+import me.ljj.weaknow.core.util.NetworkUtil
+import me.ljj.weaknow.core.util.StringParser.generateFeelsLikeAdvice
+import me.ljj.weaknow.core.util.StringParser.generateHumidityAdvice
+import me.ljj.weaknow.core.util.StringParser.generatePressureAdvice
+import me.ljj.weaknow.core.util.StringParser.generateVisAdvice
+import me.ljj.weaknow.core.util.StringParser.parseHour
+import me.ljj.weaknow.core.util.StringParser.parseIsDay
+import me.ljj.weaknow.core.util.StringParser.parseMonthDay
+import me.ljj.weaknow.core.util.StringParser.parseWeekDay
 import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.domain.model.UserLocation
 import me.ljj.weaknow.domain.response.Alert
@@ -435,6 +436,7 @@ fun WeatherArea(
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
+            if (!NetworkUtil.checkAndToast(context)) return@PullToRefreshBox
             isRefreshing = true
             scope.launch {
                 viewModel.syncWeatherForAll()

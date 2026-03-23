@@ -59,6 +59,7 @@ import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.RecommendedCities
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
+import me.ljj.weaknow.core.util.NetworkUtil
 import me.ljj.weaknow.core.util.ToastManager
 import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.ui.component.GridItem
@@ -129,6 +130,7 @@ fun AddLocationScreen(
                     )
                 ) {
                     SearchArea(
+                        context,
                         searchQuery = searchQuery,
                         onSearchQueryChange = {
                             searchQuery = it
@@ -138,14 +140,13 @@ fun AddLocationScreen(
                                 viewModel.clearLookupResult()
                             }
                         },
-                        isFocused = isSearchFocused,
-                        onFocusChanged = {
-                            isSearchFocused = it
-                            if (!it) {
-                                viewModel.clearLookupResult()
-                            }
+                        isFocused = isSearchFocused
+                    ) {
+                        isSearchFocused = it
+                        if (!it) {
+                            viewModel.clearLookupResult()
                         }
-                    )
+                    }
                 }
             }
         }
@@ -205,6 +206,7 @@ fun AddLocationContent(
 
 @Composable
 private fun SearchArea(
+    context: Context,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     isFocused: Boolean,
@@ -231,7 +233,11 @@ private fun SearchArea(
                 .fillMaxWidth()
                 .padding(Padding.WIDGET_INNER)
                 .onFocusChanged { focusState ->
-                    onFocusChanged(focusState.isFocused)
+                    val state = focusState.isFocused
+                    onFocusChanged(state)
+                    if (state) {
+                        NetworkUtil.checkAndToast(context)
+                    }
                 },
             leadingIcon = {
                 if (isFocused) {
@@ -372,6 +378,7 @@ private fun RecommendedCityArea(
                         else -> !existingLocations.any { it.name == city.name + "市" }
                     }
                 ) {
+                    if (!NetworkUtil.checkAndToast(context)) return@GridItem
                     when (index) {
                         0 -> {
                             viewModel.getLocation(

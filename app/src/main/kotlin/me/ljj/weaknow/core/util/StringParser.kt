@@ -5,7 +5,7 @@ import java.time.LocalTime
 import java.util.Calendar
 import java.util.Locale
 
-object Judge {
+object StringParser {
     fun parseHour(timeStr: String?): String {
         return if (timeStr != null) {
             try {
