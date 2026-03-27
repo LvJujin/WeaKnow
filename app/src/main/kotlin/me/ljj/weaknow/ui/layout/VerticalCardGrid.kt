@@ -13,18 +13,26 @@ import androidx.compose.ui.Modifier
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 
+data class CardItem(
+    val content: @Composable () -> Unit,
+    val onClick: (() -> Unit)?
+)
+
 @Composable
 fun VerticalCardGrid(
     content: VerticalCardGridScope.() -> Unit
 ) {
-    val items = mutableListOf<@Composable () -> Unit>()
+    val items = mutableListOf<CardItem>()
 
     // 定义 Scope 接口
     object : VerticalCardGridScope {
-        override fun item(content: @Composable () -> Unit) {
-            items.add(content)
+        override fun item(
+            content: @Composable (() -> Unit),
+            onClick: (() -> Unit)?
+        ) {
+            items.add(CardItem(content, onClick))
         }
-    }.apply(content) // 调用 content lambda，收集所有 item
+    }.apply(content)
 
     // 渲染双列布局
     Column(
@@ -38,20 +46,26 @@ fun VerticalCardGrid(
                     .height(IntrinsicSize.Min),
                 horizontalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
+                val leftItem = pair[0]
                 RoundedCornerCard(
                     modifier = Modifier
                         .weight(1f)
-                        .fillMaxHeight()
+                        .fillMaxHeight(),
+                    clickable = leftItem.onClick != null,
+                    onClick = { leftItem.onClick?.invoke() }
                 ) {
-                    pair[0]()
+                    leftItem.content()
                 }
                 if (pair.size > 1) {
+                    val rightItem = pair[1]
                     RoundedCornerCard(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight()
+                            .fillMaxHeight(),
+                        clickable = rightItem.onClick != null,
+                        onClick = { rightItem.onClick?.invoke() }
                     ) {
-                        pair[1]()
+                        rightItem.content()
                     }
                 } else {
                     Spacer(modifier = Modifier.weight(1f))
@@ -62,5 +76,8 @@ fun VerticalCardGrid(
 }
 
 interface VerticalCardGridScope {
-    fun item(content: @Composable () -> Unit)
+    fun item(
+        content: @Composable () -> Unit,
+        onClick: (() -> Unit)? = null
+    )
 }

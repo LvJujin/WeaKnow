@@ -1,0 +1,240 @@
+package me.ljj.weaknow.ui.screen
+
+import android.content.Context
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavController
+import kotlinx.coroutines.launch
+import me.ljj.weaknow.core.constant.Padding
+import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
+import me.ljj.weaknow.core.extension.toFormattedDateString
+import me.ljj.weaknow.ui.component.TitleContentConstraintType
+import me.ljj.weaknow.ui.component.TopTitleBar
+import me.ljj.weaknow.viewmodel.HomeViewModel
+import java.util.Date
+
+enum class PageTag(val description: String) {
+    Hourly("逐小时天气"),
+    Daily("每日天气"),
+    AirQuality("空气质量"),
+    WeatherIndex("天气指数"),
+    Temperature("温度"),
+    Humidity("湿度"),
+    Pressure("气压"),
+    Wind("风向"),
+    Rain("降雨"),
+}
+
+@Composable
+fun DetailScreen(
+    context: Context,
+    viewModel: HomeViewModel,
+    navController: NavController,
+    pageTag: PageTag = PageTag.Hourly
+) {
+    val locationIndex = viewModel.index.collectAsState().value
+    Scaffold(
+        topBar = {
+            TopTitleBar(
+                containerColor = MaterialTheme.colorScheme.background,
+                titleContentConstraintType = TitleContentConstraintType.START,
+                leftContent = {
+                    IconButton(
+                        onClick = {
+                            navController.popBackStack()
+                        },
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "返回首页"
+                        )
+                    }
+                },
+                titleContent = {
+                    val location = viewModel.userLocationList.collectAsState().value[locationIndex]
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                    ) {
+                        Text(
+                            text = location.name,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Text(
+                            text = Date().toFormattedDateString(),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        DetailContent(viewModel, innerPadding, locationIndex, pageTag)
+    }
+}
+
+@Composable
+fun DetailContent(
+    viewModel: HomeViewModel,
+    innerPadding: PaddingValues,
+    locationIndex: Int,
+    pageTag: PageTag = PageTag.Hourly
+) {
+    val scope = rememberCoroutineScope()
+    val lazyListState = rememberLazyListState()
+    val pagerState = rememberPagerState(
+        initialPage = pageTag.ordinal,
+        pageCount = { PageTag.entries.size }
+    )
+    LaunchedEffect(pagerState.currentPage) {
+        val targetIndex = pagerState.currentPage
+        val viewportWidth = lazyListState.layoutInfo.viewportSize.width
+        val visibleItem = lazyListState.layoutInfo.visibleItemsInfo.find { it.index == targetIndex }
+        val itemWidth = visibleItem?.size ?: 100
+        lazyListState.animateScrollToItem(
+            targetIndex,
+            -(viewportWidth - itemWidth) / 2
+        )
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(innerPadding)
+    ) {
+        Column {
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(Padding.AREA_INNER),
+                state = lazyListState,
+                horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+            ) {
+                items(PageTag.entries.size) { index ->
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(
+                                    page = index,
+                                    animationSpec = tween(ANIMATION_TIME)
+                                )
+                            }
+                        },
+                        enabled = pagerState.currentPage != index,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.tertiary,
+                            contentColor = MaterialTheme.colorScheme.onTertiary
+                        )
+                    ) {
+                        Text(text = PageTag.entries[index].description)
+                    }
+                }
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = Padding.AREA_INNER),
+                beyondViewportPageCount = 1,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapPositionalThreshold = 0.3f
+                )
+            ) { page ->
+                when (PageTag.entries[page]) {
+                    PageTag.Hourly -> HourlyDetail(viewModel, locationIndex)
+                    PageTag.Daily -> DailyDetail()
+                    PageTag.AirQuality -> AirQualityDetail()
+                    PageTag.WeatherIndex -> WeatherIndexDetail()
+                    PageTag.Temperature -> TemperatureDetail()
+                    PageTag.Humidity -> HumidityDetail()
+                    PageTag.Pressure -> PressureDetail()
+                    PageTag.Wind -> WindDetail()
+                    PageTag.Rain -> RainDetail()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun HourlyDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+    val hourly = viewModel.hourlyWeathers.collectAsState().value[locationIndex]
+    Box(
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column {
+
+        }
+    }
+}
+
+@Composable
+fun DailyDetail() {
+    Text(text = "DailyDetail")
+}
+
+@Composable
+fun AirQualityDetail() {
+    Text(text = "AirQualityDetail")
+}
+
+@Composable
+fun WeatherIndexDetail() {
+    Text(text = "WeatherIndexDetail")
+}
+
+@Composable
+fun TemperatureDetail() {
+    Text(text = "TemperatureDetail")
+}
+
+@Composable
+fun HumidityDetail() {
+    Text(text = "HumidityDetail")
+}
+
+@Composable
+fun PressureDetail() {
+    Text(text = "PressureDetail")
+}
+
+@Composable
+fun WindDetail() {
+    Text(text = "WindDetail")
+}
+
+@Composable
+fun RainDetail() {
+    Text(text = "RainDetail")
+}

@@ -4,12 +4,11 @@ import android.content.Context
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -133,7 +132,7 @@ enum class Screen(val route: String) {
     About("about"),
     Detail("detail/{pageTag}");
     companion object {
-        fun toPage(pageTag: PageTag): String {
+        fun toDetailPage(pageTag: PageTag): String {
             return "detail/${pageTag.name}"
         }
     }
@@ -174,13 +173,19 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
             Screen.AddLocation.route,
             enterTransition = {
                 slideInHorizontally(
-                    initialOffsetX = { fullWidth -> 2 * fullWidth },
+                    initialOffsetX = { fullWidth -> fullWidth },
                     animationSpec = tween(ANIMATION_TIME)
                 )
             },
-            exitTransition = {
+            popEnterTransition = {
+                slideInHorizontally(
+                    initialOffsetX = { fullWidth -> -fullWidth },
+                    animationSpec = tween(ANIMATION_TIME)
+                )
+            },
+            popExitTransition = {
                 slideOutHorizontally(
-                    targetOffsetX = { fullWidth -> -2 * fullWidth },
+                    targetOffsetX = {  fullWidth -> fullWidth },
                     animationSpec = tween(ANIMATION_TIME)
                 )
             }
@@ -195,7 +200,7 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
                     animationSpec = tween(ANIMATION_TIME)
                 )
             },
-            exitTransition = {
+            popExitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> fullWidth },
                     animationSpec = tween(ANIMATION_TIME)
@@ -212,7 +217,7 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
                     animationSpec = tween(ANIMATION_TIME)
                 )
             },
-            exitTransition = {
+            popExitTransition = {
                 slideOutHorizontally(
                     targetOffsetX = { fullWidth -> fullWidth },
                     animationSpec = tween(ANIMATION_TIME)
@@ -227,18 +232,12 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
                 navArgument("pageTag") { type = NavType.StringType }
             ),
             enterTransition = {
-                scaleIn(
-                    initialScale = 0.5f,
-                    animationSpec = tween(ANIMATION_TIME)
-                ) + fadeIn(
+                fadeIn(
                     animationSpec = tween(ANIMATION_TIME)
                 )
             },
-            exitTransition = {
-                scaleOut(
-                    targetScale = 0.5f,
-                    animationSpec = tween(ANIMATION_TIME)
-                ) + fadeOut(
+            popExitTransition = {
+                fadeOut(
                     animationSpec = tween(ANIMATION_TIME)
                 )
             }
@@ -472,6 +471,11 @@ fun WeatherArea(
 ) {
     val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
+    val nowWeathers by viewModel.nowWeathers.collectAsState()
+    val hourlyWeathers by viewModel.hourlyWeathers.collectAsState()
+    val dailyWeathers by viewModel.dailyWeathers.collectAsState()
+    val alerts by viewModel.alerts.collectAsState()
+    val weatherIconType by viewModel.weatherIconType.collectAsState()
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
@@ -518,18 +522,17 @@ fun WeatherArea(
             )
         ) { page ->
             val index = page.coerceIn(0, (locations.size - 1))
-            val nowWeather = viewModel.nowWeathers.collectAsState().value[index]
-            val hourlyWeathers = viewModel.hourlyWeathers.collectAsState().value[index]
-            val dailyWeathers = viewModel.dailyWeathers.collectAsState().value[index]
-            val alerts = viewModel.alerts.collectAsState().value[index]
-            val weatherIconType by viewModel.weatherIconType.collectAsState()
+            val nowWeather = nowWeathers[index]
+            val hourlyWeathers = hourlyWeathers[index]
+            val dailyWeathers = dailyWeathers[index]
+            val alerts = alerts[index]
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
                 item {
-                    NowWeatherForecast(nowWeather, dailyWeathers)
+                    NowWeatherForecast(navController, nowWeather, dailyWeathers)
                 }
                 if (!alerts.isNullOrEmpty()) {
                     item {
@@ -540,13 +543,13 @@ fun WeatherArea(
                     HourlyWeatherForecast(navController, nowWeather, hourlyWeathers, weatherIconType)
                 }
                 item {
-                    DailyWeatherForecast(dailyWeathers, weatherIconType)
+                    DailyWeatherForecast(navController, dailyWeathers, weatherIconType)
                 }
                 item {
-                    TipsArea(viewModel, locations, index)
+                    TipsArea(viewModel, navController, locations, index)
                 }
                 item {
-                    LivingIndexCard(viewModel, locations, index)
+                    LivingIndexCard(viewModel, navController, locations, index)
                 }
                 item {
                     DataSourceStatement(weatherIconType)
@@ -558,11 +561,17 @@ fun WeatherArea(
 
 @Composable
 fun NowWeatherForecast(
+    navController: NavController,
     nowWeather: Now?,
     dailyWeathers: List<Daily>?
 ) {
     Column(
-        modifier = Modifier.padding(Padding.AREA_INNER),
+        modifier = Modifier
+            .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+            .clickable(onClick = {
+                navController.navigate(Screen.toDetailPage(PageTag.Hourly)) { launchSingleTop = true }
+            })
+            .padding(Padding.AREA_INNER),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
@@ -663,9 +672,7 @@ fun HourlyWeatherForecast(
         modifier = Modifier.fillMaxWidth(),
         clickable = true,
         onClick = {
-            navController.navigate(Screen.toPage(PageTag.Hourly)) {
-                launchSingleTop = true
-            }
+            navController.navigate(Screen.toDetailPage(PageTag.Hourly)) { launchSingleTop = true }
         }
     ) {
         Column(
@@ -717,11 +724,16 @@ fun HourlyWeatherForecast(
 
 @Composable
 fun DailyWeatherForecast(
+    navController: NavController,
     dailyWeathers: List<Daily>?,
     weatherIconType: Boolean
 ) {
     RoundedCornerCard(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        clickable = true,
+        onClick = {
+            navController.navigate(Screen.toDetailPage(PageTag.Daily)) { launchSingleTop = true }
+        }
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -779,6 +791,7 @@ fun DailyWeatherForecast(
 @Composable
 fun TipsArea(
     viewModel: HomeViewModel,
+    navController: NavController,
     locations: List<UserLocation>,
     locationIndex: Int
 ) {
@@ -786,91 +799,105 @@ fun TipsArea(
     val airQuality = viewModel.airQuality.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
     val uvIndex = viewModel.weatherIndices.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]?.filter { it.type.toInt() == WeatherIndexType.UV.value }
     VerticalCardGrid {
-        item {
+        item({
             WeatherIndexContent(
                 Icons.Default.Cloud,
-                "空气质量",
-                {
+                title = "空气质量",
+                content = {
                     WeatherIndexDescription(
                         airQuality?.first?.first()?.category ?: "未知",
                         airQuality?.first?.first()?.aqiDisplay ?: "--"
                     )
                 },
-                airQuality?.first?.first()?.health?.advice?.generalPopulation ?: "无建议"
+                advice = airQuality?.first?.first()?.health?.advice?.generalPopulation ?: "无建议"
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.AirQuality)) { launchSingleTop = true }
         }
-        item {
+        item({
             val nowUvIndex = uvIndex?.minByOrNull { it.date }
             WeatherIndexContent(
                 Icons.Default.WbSunny,
-                "紫外线指数",
-                {
+                title = "紫外线指数",
+                content = {
                     WeatherIndexDescription(
                         nowUvIndex?.category ?: "未知",
                         nowUvIndex?.level ?: "-"
                     )
                 },
-                nowUvIndex?.text ?: "无建议"
+                advice = nowUvIndex?.text ?: "无建议"
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.WeatherIndex)) { launchSingleTop = true }
         }
-        item {
+        item({
             WeatherIndexContent(
                 Icons.Default.Thermostat,
-                "体感温度",
-                {
+                title = "体感温度",
+                content = {
                     WeatherIndexDescription(
                         "${now?.feelsLike ?: "--"}°",
                         "实际气温：${now?.temp}°"
                     )
                 },
-                generateFeelsLikeAdvice(now?.feelsLike, now?.temp)
+                advice = generateFeelsLikeAdvice(now?.feelsLike, now?.temp)
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.Temperature)) { launchSingleTop = true }
         }
-        item {
+        item({
             WeatherIndexContent(
                 Icons.Default.Air,
-                "风",
-                {
+                title = "风",
+                content = {
                     WeatherIndexDescription(
                         now?.windDir ?: "未知",
                         "${now?.windScale ?: "-"}级 | ${now?.windSpeed}km/h"
                     )
                 }
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.Wind)) { launchSingleTop = true }
         }
-        item {
+        item({
             WeatherIndexContent(
                 Icons.Default.WaterDrop,
-                "湿度",
-                {
+                title = "湿度",
+                content = {
                     WeatherIndexDescription(
                         "${now?.humidity ?: "--"}%"
                     )
                 },
-                generateHumidityAdvice(now?.humidity)
+                advice = generateHumidityAdvice(now?.humidity)
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.Humidity)) { launchSingleTop = true }
         }
-        item {
+        item({
             WeatherIndexContent(
                 Icons.Default.Visibility,
-                "能见度",
-                {
+                title = "能见度",
+                content = {
                     WeatherIndexDescription(
                         "${now?.vis ?: "--"}km"
                     )
                 },
-                generateVisAdvice(now?.vis)
+                advice = generateVisAdvice(now?.vis)
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.WeatherIndex)) { launchSingleTop = true }
         }
-        item {
+        item({
             WeatherIndexContent(
                 ImageVector.vectorResource(R.drawable.ic_pressure_gauge),
-                "气压",
-                {
+                title = "气压",
+                content = {
                     PressureGauge(now?.pressure)
                 },
-                generatePressureAdvice(now?.pressure)
+                advice = generatePressureAdvice(now?.pressure)
             )
+        }) {
+            navController.navigate(Screen.toDetailPage(PageTag.Pressure)) { launchSingleTop = true }
         }
     }
 }
@@ -878,14 +905,20 @@ fun TipsArea(
 @Composable
 fun LivingIndexCard(
     viewModel: HomeViewModel,
+    navController: NavController,
     locations: List<UserLocation>,
     locationIndex: Int
 ) {
     val weatherIndices = viewModel.weatherIndices.collectAsState().value[locationIndex.coerceIn(0, (locations.size - 1))]
-    RoundedCornerCard {
+    RoundedCornerCard(
+        clickable = true,
+        onClick = {
+            navController.navigate(Screen.toDetailPage(PageTag.WeatherIndex)) { launchSingleTop = true }
+        }
+    ) {
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
         ) {
             // 标题行
             Row(
