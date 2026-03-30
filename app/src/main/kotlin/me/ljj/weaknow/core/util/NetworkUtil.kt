@@ -24,7 +24,7 @@ object NetworkUtil {
      * @param context Context
      * @return true 如果网络可用，否则返回 false
      */
-    fun isNetworkAvailable(context: Context): Boolean {
+    private fun isNetworkAvailable(context: Context): Boolean {
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
             ?: return false
         val network = connectivityManager.activeNetwork

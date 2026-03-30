@@ -382,6 +382,7 @@ private fun RecommendedCityArea(
                     when (index) {
                         0 -> {
                             viewModel.getLocation(
+                                context,
                                 onSuccess = { aMapLocation ->
                                     saveSelectedLocation(context, viewModel, aMapLocation, true)
                                     navController.popBackStack()

@@ -1,5 +1,6 @@
 package me.ljj.weaknow.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Setting
+import me.ljj.weaknow.core.util.LocationUtil
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.data.repository.AMapRepository
@@ -269,9 +271,11 @@ class HomeViewModel(
      * @param onFailure 错误通知回调，返回错误信息
      */
     fun getLocation(
+        context: Context,
         onSuccess: (AMapLocation) -> Unit = {},
         onFailure: (String) -> Unit = {}
     ) {
+        if (!LocationUtil.checkAndToast(context)) return
         viewModelScope.launch {
             val result = aMapRepository.getLocation()
             if (result.isSuccess && result.getOrNull()?.errorCode == 0) {
