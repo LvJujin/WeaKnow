@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
@@ -15,7 +16,8 @@ import me.ljj.weaknow.core.constant.Size
 fun QWeatherIcon(
     iconNode: String,
     isFill: Boolean = false,
-    color: Color? = null
+    color: Color? = null,
+    size: Dp = Size.ICON
 ) {
     val context = LocalContext.current
     val painter = rememberAsyncImagePainter(
@@ -27,7 +29,7 @@ fun QWeatherIcon(
     Icon(
         painter = painter,
         contentDescription = "天气图标",
-        modifier = Modifier.size(Size.ICON),
+        modifier = Modifier.size(size),
         tint = color ?: Color.Unspecified
     )
 }
