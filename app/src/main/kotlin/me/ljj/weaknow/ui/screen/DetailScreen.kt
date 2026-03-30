@@ -2,6 +2,8 @@ package me.ljj.weaknow.ui.screen
 
 import android.content.Context
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -34,6 +37,7 @@ import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.extension.toFormattedDateString
+import me.ljj.weaknow.ui.component.HourlyWeatherChart
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
@@ -49,6 +53,7 @@ enum class PageTag(val description: String) {
     Pressure("气压"),
     Wind("风向"),
     Rain("降雨"),
+    Warning("预警")
 }
 
 @Composable
@@ -170,14 +175,15 @@ fun DetailContent(
             ) { page ->
                 when (PageTag.entries[page]) {
                     PageTag.Hourly -> HourlyDetail(viewModel, locationIndex)
-                    PageTag.Daily -> DailyDetail()
-                    PageTag.AirQuality -> AirQualityDetail()
-                    PageTag.WeatherIndex -> WeatherIndexDetail()
-                    PageTag.Temperature -> TemperatureDetail()
-                    PageTag.Humidity -> HumidityDetail()
-                    PageTag.Pressure -> PressureDetail()
-                    PageTag.Wind -> WindDetail()
-                    PageTag.Rain -> RainDetail()
+                    PageTag.Daily -> DailyDetail(viewModel, locationIndex)
+                    PageTag.AirQuality -> AirQualityDetail(viewModel, locationIndex)
+                    PageTag.WeatherIndex -> WeatherIndexDetail(viewModel, locationIndex)
+                    PageTag.Temperature -> TemperatureDetail(viewModel, locationIndex)
+                    PageTag.Humidity -> HumidityDetail(viewModel, locationIndex)
+                    PageTag.Pressure -> PressureDetail(viewModel, locationIndex)
+                    PageTag.Wind -> WindDetail(viewModel, locationIndex)
+                    PageTag.Rain -> RainDetail(viewModel, locationIndex)
+                    PageTag.Warning -> WarningDetail(viewModel, locationIndex)
                 }
             }
         }
@@ -193,48 +199,97 @@ fun HourlyDetail(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        Column {
-
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .scrollable(
+                state = rememberScrollState(),
+                orientation = Orientation.Vertical
+            ),
+            verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+        ) {
+            hourly?.let {
+                HourlyWeatherChart(
+                    hourly
+                )
+            }
         }
     }
 }
 
 @Composable
-fun DailyDetail() {
+fun DailyDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+    val daily = viewModel.dailyWeathers.collectAsState().value[locationIndex]
     Text(text = "DailyDetail")
 }
 
 @Composable
-fun AirQualityDetail() {
+fun AirQualityDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+    val airQuality = viewModel.airQuality.collectAsState().value[locationIndex]
     Text(text = "AirQualityDetail")
 }
 
 @Composable
-fun WeatherIndexDetail() {
+fun WeatherIndexDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+    val weatherIndex = viewModel.weatherIndices.collectAsState().value[locationIndex]
     Text(text = "WeatherIndexDetail")
 }
 
 @Composable
-fun TemperatureDetail() {
+fun TemperatureDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+
     Text(text = "TemperatureDetail")
 }
 
 @Composable
-fun HumidityDetail() {
+fun HumidityDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
     Text(text = "HumidityDetail")
 }
 
 @Composable
-fun PressureDetail() {
+fun PressureDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
     Text(text = "PressureDetail")
 }
 
 @Composable
-fun WindDetail() {
+fun WindDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
     Text(text = "WindDetail")
 }
 
 @Composable
-fun RainDetail() {
+fun RainDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
     Text(text = "RainDetail")
+}
+
+@Composable
+fun WarningDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+    val alert = viewModel.alerts.collectAsState().value[locationIndex]
+    Text(text = "WarningDetail")
 }

@@ -523,27 +523,27 @@ fun WeatherArea(
         ) { page ->
             val index = page.coerceIn(0, (locations.size - 1))
             val nowWeather = nowWeathers[index]
-            val hourlyWeathers = hourlyWeathers[index]
-            val dailyWeathers = dailyWeathers[index]
-            val alerts = alerts[index]
+            val hourly = hourlyWeathers[index]
+            val daily = dailyWeathers[index]
+            val alert = alerts[index]
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
             ) {
                 item {
-                    NowWeatherForecast(navController, nowWeather, dailyWeathers)
+                    NowWeatherForecast(navController, nowWeather, daily)
                 }
-                if (!alerts.isNullOrEmpty()) {
+                if (!alert.isNullOrEmpty()) {
                     item {
-                        Alert(alerts)
+                        Alert(navController, alert)
                     }
                 }
                 item {
-                    HourlyWeatherForecast(navController, nowWeather, hourlyWeathers, weatherIconType)
+                    HourlyWeatherForecast(navController, nowWeather, hourly, weatherIconType)
                 }
                 item {
-                    DailyWeatherForecast(navController, dailyWeathers, weatherIconType)
+                    DailyWeatherForecast(navController, daily, weatherIconType)
                 }
                 item {
                     TipsArea(viewModel, navController, locations, index)
@@ -575,16 +575,16 @@ fun NowWeatherForecast(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            "${nowWeather?.temp}°",
+            "${nowWeather?.temp ?: "--"}°",
             fontSize = 64.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            "最高${dailyWeathers?.get(0)?.tempMax}° 最低${dailyWeathers?.get(0)?.tempMin}°",
+            "最高${dailyWeathers?.get(0)?.tempMax ?: "--"}° 最低${dailyWeathers?.get(0)?.tempMin ?: "--"}°",
             fontSize = 18.sp
         )
         Text(
-            "${nowWeather?.text}",
+            nowWeather?.text ?: "未知",
             fontSize = 18.sp
         )
     }
@@ -592,6 +592,7 @@ fun NowWeatherForecast(
 
 @Composable
 fun Alert(
+    navController: NavController,
     alerts: List<Pair<Alert, List<String>>>
 ) {
     val pagerState = rememberPagerState(
@@ -601,7 +602,11 @@ fun Alert(
     val hasLeft = pagerState.currentPage > 0
     val hasRight = pagerState.currentPage < pagerState.pageCount - 1
     RoundedCornerCard(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        clickable = true,
+        onClick = {
+            navController.navigate(Screen.toDetailPage(PageTag.Warning)) { launchSingleTop = true }
+        }
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
