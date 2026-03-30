@@ -27,7 +27,7 @@ import me.ljj.weaknow.data.local.entity.WeatherIndexEntity
 
 @Database(
     entities = [LocationEntity::class, NowEntity::class, HourlyEntity::class, DailyEntity::class, AirQualityEntity::class, WeatherIndexEntity::class, AlertEntity::class],
-    version = 7,
+    version = 8,
     exportSchema = false
 )
 @TypeConverters(HourlyConverters::class, DailyConverters::class, AirQualityConverters::class,
