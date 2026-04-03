@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -40,15 +42,20 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
+import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.extension.toPx
+import me.ljj.weaknow.core.util.StringParser.parseHour
 import me.ljj.weaknow.domain.response.Hourly
+import me.ljj.weaknow.viewmodel.HomeViewModel
 import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
 fun HourlyWeatherChart(
+    viewModel: HomeViewModel,
     hourlies: List<Hourly>,
     modifier: Modifier = Modifier,
     selectedIndex: Int = 0
@@ -69,7 +76,7 @@ fun HourlyWeatherChart(
         val itemWidthPx = with(LocalDensity.current) { itemWidth.toPx() }
         val chartHeight = 200.dp
         val chartHeightPx = with(LocalDensity.current) { chartHeight.toPx() }
-        val yAxisWidth = 50.dp
+        val yAxisWidth = 28.dp
         val bottomAxisHeight = 40.dp
         val pointRadius = 6.dp
         val pointRadiusPx = with(LocalDensity.current) { pointRadius.toPx() }
@@ -89,11 +96,17 @@ fun HourlyWeatherChart(
         }
         LaunchedEffect(scrollState.value, containerWidth) {
             if (containerWidth > 0 && hourlies.isNotEmpty()) {
-                val centerScrollPosition = scrollState.value + containerWidth / 2
-                val centerIndex = (centerScrollPosition / itemWidthPx).toInt()
+                val contentWidth = itemWidthPx * hourlies.size
+                val maxScroll = (contentWidth - containerWidth).coerceAtLeast(0f)
+                val scrollProgress = if (maxScroll > 0) scrollState.value / maxScroll else 0f
+                
+                val indicatorXInWindow = itemWidthPx / 2 + scrollProgress * (containerWidth - itemWidthPx)
+                val indicatorXInContent = scrollState.value + indicatorXInWindow
+                
+                val nearestIndex = (indicatorXInContent / itemWidthPx).toInt()
                     .coerceIn(0, hourlies.size - 1)
-                if (centerIndex != currentSelectedIndex) {
-                    currentSelectedIndex = centerIndex
+                if (nearestIndex != currentSelectedIndex) {
+                    currentSelectedIndex = nearestIndex
                 }
             }
             scrollOffset = scrollState.value.toFloat()
@@ -111,12 +124,11 @@ fun HourlyWeatherChart(
                         .padding(Padding.AREA_INNER)
                 ) {
                     HourlyWeatherDetail(
-                        hourly = hourlies.getOrNull(displayIndex) ?: hourlies.first()
+                        viewModel,
+                        hourly = hourlies.getOrElse(displayIndex) { hourlies.first() }
                     )
                 }
-
                 Spacer(modifier = Modifier.height(8.dp))
-
                 Row(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
@@ -126,18 +138,9 @@ fun HourlyWeatherChart(
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val step = 5
                             val tempStepCount = (maxTemp - minTemp) / step
-
                             for (i in 0..tempStepCount) {
                                 val temp = maxTemp - i * step
                                 val y = (i.toFloat() / tempStepCount) * chartHeightPx
-
-                                drawLine(
-                                    color = onSurfaceColor.copy(alpha = 0.2f),
-                                    start = Offset(size.width - 8.dp.toPx(), y),
-                                    end = Offset(size.width, y),
-                                    strokeWidth = 1.dp.toPx()
-                                )
-
                                 val text = "${temp}°"
                                 val textLayoutResult = textMeasurer.measure(
                                     text = text,
@@ -156,11 +159,12 @@ fun HourlyWeatherChart(
                             }
                         }
                     }
-
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .height(chartHeight + bottomAxisHeight)
+                            .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+                            .background(MaterialTheme.colorScheme.tertiary.copy(Alpha.WIDGET))
                             .onSizeChanged { containerWidth = it.width.toFloat() }
                     ) {
                         Box(
@@ -180,27 +184,23 @@ fun HourlyWeatherChart(
                                 ) {
                                     val path = Path()
                                     val points = mutableListOf<Offset>()
-
                                     hourlies.forEachIndexed { index, _ ->
                                         val temp = temperatures.getOrElse(index) { 0 }
                                         val x = index * itemWidthPx + itemWidthPx / 2
                                         val normalizedTemp = (temp - minTemp).toFloat() / tempRange
                                         val y = chartHeightPx * (1 - normalizedTemp)
                                         points.add(Offset(x, y))
-
                                         if (index == 0) {
                                             path.moveTo(x, y)
                                         } else {
                                             path.lineTo(x, y)
                                         }
                                     }
-
                                     drawPath(
                                         path = path,
                                         color = primaryColor,
                                         style = Stroke(width = lineStrokeWidth, cap = StrokeCap.Round)
                                     )
-
                                     points.forEachIndexed { index, point ->
                                         val isSelected = index == currentSelectedIndex
                                         drawCircle(
@@ -210,9 +210,7 @@ fun HourlyWeatherChart(
                                         )
                                     }
                                 }
-
                                 val timeLabels = listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时", "6小时", "7小时", "8小时", "9小时", "10小时", "11小时", "12小时", "13小时", "14小时", "15小时", "16小时", "17小时", "18小时", "19小时", "20小时", "21小时", "22小时", "23小时")
-
                                 hourlies.forEachIndexed { index, hourly ->
                                     Box(
                                         modifier = Modifier
@@ -233,7 +231,7 @@ fun HourlyWeatherChart(
                                                 val outputFormat = SimpleDateFormat("HH:mm", Locale.CHINA)
                                                 val date = inputFormat.parse(hourly.fxTime)
                                                 date?.let { outputFormat.format(it) } ?: ""
-                                            } catch (e: Exception) {
+                                            } catch (_: Exception) {
                                                 ""
                                             }
                                         }
@@ -244,37 +242,44 @@ fun HourlyWeatherChart(
                                         )
                                     }
                                 }
-
-                                val indicatorX = currentSelectedIndex * itemWidthPx + itemWidthPx / 2
-
-                                Box(
-                                    modifier = Modifier
-                                        .offset {
-                                            IntOffset(
-                                                (indicatorX - 1.dp.toPx()).roundToInt(),
-                                                0
-                                            )
-                                        }
-                                        .width(2.dp)
-                                        .height(chartHeight)
-                                        .background(
-                                            secondaryColor.copy(alpha = 0.5f),
-                                            RoundedCornerShape(1.dp)
-                                        )
-                                )
-
-                                Box(
-                                    modifier = Modifier
-                                        .offset {
-                                            IntOffset(
-                                                (indicatorX - pointRadiusPx).roundToInt(),
-                                                ((1 - (temperatures.getOrElse(currentSelectedIndex) { 0 } - minTemp).toFloat() / tempRange) * chartHeightPx - pointRadiusPx).roundToInt()
-                                            )
-                                        }
-                                        .size(pointRadius * 2)
-                                        .background(secondaryColor, RoundedCornerShape(50))
-                                )
+                                if (containerWidth > 0 && hourlies.isNotEmpty()) {
+                                    val selectedPointX = currentSelectedIndex * itemWidthPx + itemWidthPx / 2
+                                    Box(
+                                        modifier = Modifier
+                                            .offset {
+                                                IntOffset(
+                                                    (selectedPointX - pointRadiusPx).roundToInt(),
+                                                    ((1 - (temperatures.getOrElse(
+                                                        currentSelectedIndex
+                                                    ) { 0 } - minTemp).toFloat() / tempRange) * chartHeightPx - pointRadiusPx).roundToInt()
+                                                )
+                                            }
+                                            .size(pointRadius * 2)
+                                            .background(secondaryColor, RoundedCornerShape(50))
+                                    )
+                                }
                             }
+                        }
+                        if (containerWidth > 0 && hourlies.isNotEmpty()) {
+                            val contentWidth = itemWidthPx * hourlies.size
+                            val maxScroll = (contentWidth - containerWidth).coerceAtLeast(0f)
+                            val scrollProgress = if (maxScroll > 0) scrollOffset / maxScroll else 0f
+                            val indicatorXInWindow = itemWidthPx / 2 + scrollProgress * (containerWidth - itemWidthPx)
+                            Box(
+                                modifier = Modifier
+                                    .offset {
+                                        IntOffset(
+                                            (indicatorXInWindow - 1.dp.toPx()).roundToInt(),
+                                            0
+                                        )
+                                    }
+                                    .width(2.dp)
+                                    .height(chartHeight)
+                                    .background(
+                                        secondaryColor.copy(alpha = 0.5f),
+                                        RoundedCornerShape(1.dp)
+                                    )
+                            )
                         }
                     }
                 }
@@ -283,106 +288,48 @@ fun HourlyWeatherChart(
     }
 }
 
+/**
+ * 顶部天气详情区域
+ */
 @Composable
 private fun HourlyWeatherDetail(
-    hourly: Hourly,
-    modifier: Modifier = Modifier
+    viewModel: HomeViewModel,
+    hourly: Hourly
 ) {
-    val secondaryColor = MaterialTheme.colorScheme.secondary
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-
+    val isFill = viewModel.weatherIconType.collectAsState().value
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(Padding.CARD_INNER),
-        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "${hourly.temp}°",
-                    style = MaterialTheme.typography.displayMedium,
-                    color = secondaryColor
-                )
-                Text(
-                    text = hourly.text,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = onSurfaceColor
-                )
-            }
-            Column(
-                horizontalAlignment = Alignment.End
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "体感",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onSurfaceColor.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = "${hourly.temp}°",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = onSurfaceColor
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "降水",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = onSurfaceColor.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = "${hourly.precip}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = onSurfaceColor
-                    )
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            WeatherDetailItem(label = "湿度", value = "${hourly.humidity}%")
-            WeatherDetailItem(label = "气压", value = "${hourly.pressure}hPa")
-            WeatherDetailItem(label = "风速", value = "${hourly.windSpeed}km/h")
-            WeatherDetailItem(label = "云量", value = "${hourly.cloud ?: "0"}%")
-        }
-    }
-}
-
-@Composable
-private fun WeatherDetailItem(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    Column(
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = onSurfaceColor
+            parseHour(hourly.fxTime),
+            style = MaterialTheme.typography.labelSmall
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = onSurfaceColor.copy(alpha = 0.6f)
-        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            QWeatherIcon(hourly.icon, isFill, size = Size.ICON_BIG, pop = hourly.pop)
+            Text(
+                "${hourly.temp}°",
+                style = MaterialTheme.typography.titleLarge
+            )
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                hourly.text,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1
+            )
+            Text(
+                "${hourly.windDir}${hourly.windScale}级",
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1
+            )
+        }
     }
 }

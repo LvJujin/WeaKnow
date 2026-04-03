@@ -697,7 +697,7 @@ fun HourlyWeatherForecast(
                             "现在",
                             style = MaterialTheme.typography.titleSmall
                         )
-                        QWeatherIcon(nowWeather?.icon ?: "qweather", isFill = weatherIconType)
+                        QWeatherIcon(nowWeather?.icon, isFill = weatherIconType)
                         Text(
                             "${nowWeather?.temp ?: "--"}°",
                             style = MaterialTheme.typography.bodyMedium
@@ -715,7 +715,7 @@ fun HourlyWeatherForecast(
                             parseHour(hourlyWeather?.fxTime),
                             style = MaterialTheme.typography.titleSmall
                         )
-                        QWeatherIcon(hourlyWeather?.icon ?: "qweather", isFill = weatherIconType)
+                        QWeatherIcon(hourlyWeather?.icon, isFill = weatherIconType, pop = hourlyWeather?.pop)
                         Text(
                             "${hourlyWeather?.temp ?: "--"}°",
                             style = MaterialTheme.typography.bodyMedium
@@ -783,7 +783,7 @@ fun DailyWeatherForecast(
                             },
                             style = MaterialTheme.typography.bodySmall
                         )
-                        QWeatherIcon(if (isDay) dailyWeather?.iconDay ?: "qweather" else dailyWeather?.iconNight ?: "qweather", weatherIconType)
+                        QWeatherIcon(if (isDay) dailyWeather?.iconDay else dailyWeather?.iconNight, weatherIconType)
                         Text("${dailyWeather?.tempMax}°", style = MaterialTheme.typography.bodyMedium)
                         Text("${dailyWeather?.tempMin}°", style = MaterialTheme.typography.bodyMedium)
                     }

@@ -6,6 +6,10 @@ import java.util.Calendar
 import java.util.Locale
 
 object StringParser {
+    /**
+     * 把标准时字符串解析为时间点
+     * @param timeStr 标准时字符串，格式为 `yyyy-MM-dd'T'HH:mm:ssXXX`
+     */
     fun parseHour(timeStr: String?): String {
         return if (timeStr != null) {
             try {

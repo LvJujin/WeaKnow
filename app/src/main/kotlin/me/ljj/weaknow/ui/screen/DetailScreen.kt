@@ -210,6 +210,7 @@ fun HourlyDetail(
         ) {
             hourly?.let {
                 HourlyWeatherChart(
+                    viewModel,
                     hourly
                 )
             }

@@ -21,7 +21,8 @@ object Padding {
 
 object Size {
     val BUTTON_ICON = 36.dp
-    val ICON = 18.dp
+    val ICON = 20.dp
+    val ICON_BIG = 36.dp
     val ROUNDED_CORNER = 12.dp
 }
 
