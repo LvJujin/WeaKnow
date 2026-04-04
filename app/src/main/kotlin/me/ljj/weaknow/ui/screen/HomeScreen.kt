@@ -624,7 +624,9 @@ fun Alert(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
                 beyondViewportPageCount = 1,
+                pageSpacing = Padding.CARD_BETWEEN,
                 flingBehavior = PagerDefaults.flingBehavior(
                     state = pagerState,
                     snapPositionalThreshold = 0.3f
@@ -632,9 +634,7 @@ fun Alert(
             ) { page ->
                 val alert = alerts[page]
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(Padding.WIDGET_INNER),
+                    modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
                 ) {
                     Row(

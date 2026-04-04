@@ -2,8 +2,6 @@ package me.ljj.weaknow.ui.screen
 
 import android.content.Context
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,10 +15,12 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -36,8 +36,12 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
+import me.ljj.weaknow.core.constant.Width
 import me.ljj.weaknow.core.extension.toFormattedDateString
+import me.ljj.weaknow.core.util.StringParser.generateTemperatureTrend
+import me.ljj.weaknow.core.util.StringParser.generateWeatherAdvice
 import me.ljj.weaknow.ui.component.HourlyWeatherChart
+import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.viewmodel.HomeViewModel
@@ -135,11 +139,13 @@ fun DetailContent(
             .padding(innerPadding)
     ) {
         Column {
+            // 页签
             LazyRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(Padding.AREA_INNER),
+                    .padding(vertical = Padding.AREA_INNER),
                 state = lazyListState,
+                contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
                 horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
             ) {
                 items(PageTag.entries.size) { index ->
@@ -162,12 +168,13 @@ fun DetailContent(
                     }
                 }
             }
+            // 页面内容
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = Padding.AREA_INNER),
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
                 beyondViewportPageCount = 1,
+                pageSpacing = Padding.CARD_BETWEEN,
                 flingBehavior = PagerDefaults.flingBehavior(
                     state = pagerState,
                     snapPositionalThreshold = 0.3f
@@ -195,24 +202,67 @@ fun HourlyDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    val hourly = viewModel.hourlyWeathers.collectAsState().value[locationIndex]
+    val hourlies = viewModel.hourlyWeathers.collectAsState().value[locationIndex]
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .scrollable(
-                state = rememberScrollState(),
-                orientation = Orientation.Vertical
-            ),
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
         ) {
-            hourly?.let {
+            hourlies?.let {
                 HourlyWeatherChart(
                     viewModel,
-                    hourly
+                    hourlies
                 )
+            }
+            generateTemperatureTrend(hourlies)?.let {
+                RoundedCornerCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                    ) {
+                        Text(
+                            text = "温度趋势",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        HorizontalDivider(
+                            thickness = Width.BORDER_LINE,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+            generateWeatherAdvice(hourlies)?.let {
+                RoundedCornerCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                    ) {
+                        Text(
+                            text = "天气建议",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        HorizontalDivider(
+                            thickness = Width.BORDER_LINE,
+                            color = MaterialTheme.colorScheme.outline
+                        )
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
             }
         }
     }

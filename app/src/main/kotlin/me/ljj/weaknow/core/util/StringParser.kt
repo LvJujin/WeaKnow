@@ -1,5 +1,8 @@
 package me.ljj.weaknow.core.util
 
+import me.ljj.weaknow.core.extension.indexOfFirstIndexed
+import me.ljj.weaknow.core.util.calculator.calculateWeatherDuration
+import me.ljj.weaknow.domain.response.Hourly
 import java.text.SimpleDateFormat
 import java.time.LocalTime
 import java.util.Calendar
@@ -142,5 +145,102 @@ object StringParser {
         } catch (_: Exception) {
             "无建议"
         }
+    }
+
+    fun generateWeatherAdvice(hourlies: List<Hourly>?): String? {
+        if (hourlies.isNullOrEmpty()) return "暂无天气数据"
+        val abnormalWeatherTypes = listOf(
+            "雨" to "下雨",
+            "雪" to "下雪",
+            "雷" to "下雷阵雨",
+            "雾" to "有雾",
+            "霾" to "有霾",
+            "沙" to "有沙尘",
+            "雹" to "下冰雹"
+        )
+        // 检查当前时间是否有异常天气
+        val currentHourly = hourlies[0]
+        val currentText = currentHourly.text
+        for ((keyword, weatherName) in abnormalWeatherTypes) {
+            if (currentText.contains(keyword)) {
+                val duration = calculateWeatherDuration(hourlies, 0, keyword)
+                return if (duration > 0) {
+                    "当前正${weatherName}，将会持续${duration}小时"
+                } else {
+                    "当前正${weatherName}"
+                }
+            }
+        }
+        // 检查未来时间是否有异常天气
+        for ((keyword, weatherName) in abnormalWeatherTypes) {
+            val futureIndex = hourlies.indexOfFirstIndexed(1) { hourly ->
+                hourly.text.contains(keyword)
+            }
+            if (futureIndex != -1) {
+                val duration = calculateWeatherDuration(hourlies, futureIndex, keyword)
+                return if (duration > 0) {
+                    "${futureIndex}小时后将会${weatherName}，持续${duration}小时"
+                } else {
+                    "${futureIndex}小时后将会${weatherName}"
+                }
+            }
+        }
+        // 检查风力
+        val windScale = currentHourly.windScale.toIntOrNull()
+        val windAdvice = when {
+            windScale != null && windScale >= 7 -> "，注意大风天气"
+            windScale != null && windScale >= 5 -> "，风力较大"
+            else -> null
+        }
+        return windAdvice
+    }
+
+    fun generateTemperatureTrend(hourlies: List<Hourly>?): String? {
+        if (hourlies.isNullOrEmpty()) return null
+        val temperatures = hourlies.mapNotNull { it.temp.toIntOrNull() }
+        if (temperatures.isEmpty()) return null
+        val currentTemp = temperatures[0]
+        val maxTemp = temperatures.maxOrNull() ?: currentTemp
+        val minTemp = temperatures.minOrNull() ?: currentTemp
+        val tempRange = maxTemp - minTemp
+        val firstHalf = temperatures.take(temperatures.size / 2)
+        val secondHalf = temperatures.drop(temperatures.size / 2)
+        val firstHalfAvg = firstHalf.average()
+        val secondHalfAvg = secondHalf.average()
+        val trend = when {
+            secondHalfAvg > firstHalfAvg + 2 -> "上升"
+            secondHalfAvg < firstHalfAvg - 2 -> "下降"
+            else -> "稳定"
+        }
+        val trendDescription = when {
+            trend == "上升" && tempRange >= 10 -> "温度将大幅上升"
+            trend == "上升" && tempRange >= 5 -> "温度将明显上升"
+            trend == "上升" -> "温度将小幅上升"
+            trend == "下降" && tempRange >= 10 -> "温度将大幅下降"
+            trend == "下降" && tempRange >= 5 -> "温度将明显下降"
+            trend == "下降" -> "温度将小幅下降"
+            tempRange >= 10 -> "温度波动较大"
+            tempRange >= 5 -> "温度有一定波动"
+            else -> "温度变化不大"
+        }
+        val advice = when {
+            trend == "上升" && currentTemp >= 30 -> "，注意防暑降温，及时补充水分"
+            trend == "上升" && currentTemp >= 20 -> "，天气逐渐转热，注意适时增减衣物"
+            trend == "上升" -> "，天气转暖，注意保暖"
+            trend == "下降" && currentTemp <= 10 -> "，天气转冷，注意添衣保暖"
+            trend == "下降" && currentTemp <= 20 -> "，天气逐渐转凉，注意添加衣物"
+            trend == "下降" -> "，天气转凉，注意保暖"
+            currentTemp >= 35 -> "，高温天气，避免长时间户外活动"
+            currentTemp >= 30 -> "，天气炎热，注意防晒防暑"
+            currentTemp <= 0 -> "，天气寒冷，注意防寒保暖"
+            currentTemp <= 10 -> "，天气较冷，注意添衣"
+            else -> "，天气适宜，注意适时增减衣物"
+        }
+        val timeRangeAdvice = if (temperatures.size >= 12) {
+            "未来12小时内"
+        } else {
+            "未来${temperatures.size}小时内"
+        }
+        return "$timeRangeAdvice$trendDescription$advice"
     }
 }

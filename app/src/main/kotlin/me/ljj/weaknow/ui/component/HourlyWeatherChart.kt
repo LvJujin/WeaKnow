@@ -54,13 +54,11 @@ import kotlin.math.roundToInt
 @Composable
 fun HourlyWeatherChart(
     viewModel: HomeViewModel,
-    hourlies: List<Hourly>,
-    modifier: Modifier = Modifier,
-    selectedIndex: Int = 0
+    hourlies: List<Hourly>
 ) {
     if (hourlies.isEmpty()) {
         Box(
-            modifier = modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {
             Text(text = "暂无数据", style = MaterialTheme.typography.bodyMedium)
@@ -70,6 +68,7 @@ fun HourlyWeatherChart(
         val primaryColor = MaterialTheme.colorScheme.primary
         val onSurfaceColor = MaterialTheme.colorScheme.onSurface
         val secondaryColor = MaterialTheme.colorScheme.secondary
+        val tertiaryColor = MaterialTheme.colorScheme.tertiary
         val itemWidth = 60.dp
         val itemWidthPx = with(LocalDensity.current) { itemWidth.toPx() }
         val chartHeight = 200.dp
@@ -87,11 +86,8 @@ fun HourlyWeatherChart(
         val scrollState = rememberScrollState()
         var scrollOffset by remember { mutableFloatStateOf(0f) }
         var containerWidth by remember { mutableFloatStateOf(0f) }
-        var currentSelectedIndex by remember { mutableIntStateOf(selectedIndex) }
+        var currentSelectedIndex by remember { mutableIntStateOf(0) }
         val displayIndex = currentSelectedIndex.coerceIn(0, hourlies.size - 1)
-        LaunchedEffect(selectedIndex) {
-            currentSelectedIndex = selectedIndex
-        }
         LaunchedEffect(scrollState.value, containerWidth) {
             if (containerWidth > 0 && hourlies.isNotEmpty()) {
                 val contentWidth = itemWidthPx * hourlies.size
@@ -113,8 +109,7 @@ fun HourlyWeatherChart(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = modifier
-                    .fillMaxWidth()
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Box(
                     modifier = Modifier
@@ -162,7 +157,7 @@ fun HourlyWeatherChart(
                             .weight(1f)
                             .height(chartHeight + bottomAxisHeight)
                             .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
-                            .background(MaterialTheme.colorScheme.tertiary.copy(Alpha.WIDGET))
+                            .background(MaterialTheme.colorScheme.background)
                             .onSizeChanged { containerWidth = it.width.toFloat() }
                     ) {
                         Box(
@@ -181,6 +176,7 @@ fun HourlyWeatherChart(
                                         .height(chartHeight)
                                 ) {
                                     val path = Path()
+                                    val fillPath = Path()
                                     val points = mutableListOf<Offset>()
                                     hourlies.forEachIndexed { index, _ ->
                                         val temp = temperatures.getOrElse(index) { 0 }
@@ -188,17 +184,43 @@ fun HourlyWeatherChart(
                                         val normalizedTemp = (temp - minTemp).toFloat() / tempRange
                                         val y = chartHeightPx * (1 - normalizedTemp)
                                         points.add(Offset(x, y))
-                                        if (index == 0) {
-                                            path.moveTo(x, y)
-                                        } else {
-                                            path.lineTo(x, y)
-                                        }
                                     }
+                                    
+                                    if (points.isNotEmpty()) {
+                                        path.moveTo(points[0].x, points[0].y)
+                                        fillPath.moveTo(points[0].x, chartHeightPx)
+                                        fillPath.lineTo(points[0].x, points[0].y)
+                                        
+                                        for (i in 0 until points.size - 1) {
+                                            val p0 = points.getOrElse(i - 1) { points[i] }
+                                            val p1 = points[i]
+                                            val p2 = points[i + 1]
+                                            val p3 = points.getOrElse(i + 2) { p2 }
+                                            
+                                            val cp1x = p1.x + (p2.x - p0.x) / 6
+                                            val cp1y = p1.y + (p2.y - p0.y) / 6
+                                            val cp2x = p2.x - (p3.x - p1.x) / 6
+                                            val cp2y = p2.y - (p3.y - p1.y) / 6
+                                            
+                                            path.cubicTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y)
+                                            fillPath.cubicTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y)
+                                        }
+                                        
+                                        fillPath.lineTo(points.last().x, chartHeightPx)
+                                        fillPath.close()
+                                        
+                                        drawPath(
+                                            path = fillPath,
+                                            color = tertiaryColor.copy(Alpha.BACKGROUND)
+                                        )
+                                    }
+                                    
                                     drawPath(
                                         path = path,
                                         color = primaryColor,
                                         style = Stroke(width = lineStrokeWidth, cap = StrokeCap.Round)
                                     )
+                                    
                                     points.forEachIndexed { index, point ->
                                         val isSelected = index == currentSelectedIndex
                                         drawCircle(
