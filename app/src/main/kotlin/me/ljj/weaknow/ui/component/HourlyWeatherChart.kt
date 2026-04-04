@@ -49,8 +49,6 @@ import me.ljj.weaknow.core.extension.toPx
 import me.ljj.weaknow.core.util.StringParser.parseHour
 import me.ljj.weaknow.domain.response.Hourly
 import me.ljj.weaknow.viewmodel.HomeViewModel
-import java.text.SimpleDateFormat
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -210,7 +208,6 @@ fun HourlyWeatherChart(
                                         )
                                     }
                                 }
-                                val timeLabels = listOf("现在", "1小时", "2小时", "3小时", "4小时", "5小时", "6小时", "7小时", "8小时", "9小时", "10小时", "11小时", "12小时", "13小时", "14小时", "15小时", "16小时", "17小时", "18小时", "19小时", "20小时", "21小时", "22小时", "23小时")
                                 hourlies.forEachIndexed { index, hourly ->
                                     Box(
                                         modifier = Modifier
@@ -225,18 +222,8 @@ fun HourlyWeatherChart(
                                             .padding(top = 4.dp),
                                         contentAlignment = Alignment.TopCenter
                                     ) {
-                                        val timeLabel = if (index < timeLabels.size) timeLabels[index] else {
-                                            try {
-                                                val inputFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mmSS", Locale.CHINA)
-                                                val outputFormat = SimpleDateFormat("HH:mm", Locale.CHINA)
-                                                val date = inputFormat.parse(hourly.fxTime)
-                                                date?.let { outputFormat.format(it) } ?: ""
-                                            } catch (_: Exception) {
-                                                ""
-                                            }
-                                        }
                                         Text(
-                                            text = timeLabel,
+                                            text = parseHour(hourly.fxTime),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = if (index == currentSelectedIndex) secondaryColor else onSurfaceColor.copy(alpha = 0.6f)
                                         )
