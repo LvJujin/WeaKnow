@@ -247,7 +247,7 @@ fun WarningDetail(
             ) {
                 items(alerts.size) { index ->
                     Text(
-                        text = alerts[index].first.eventType.name,
+                        text = generateAlertName(alerts[index].first),
                         textDecoration = if (pagerState.currentPage == index) TextDecoration.Underline else null,
                         color = if (pagerState.currentPage == index) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.clickable {
