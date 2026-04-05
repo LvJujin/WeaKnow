@@ -2,12 +2,15 @@ package me.ljj.weaknow.ui.screen
 
 import android.content.Context
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,23 +34,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
+import me.ljj.weaknow.core.constant.Height
 import me.ljj.weaknow.core.constant.Padding
+import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.constant.Width
+import me.ljj.weaknow.core.extension.formatedDateToDateString
 import me.ljj.weaknow.core.extension.toFormattedDateString
+import me.ljj.weaknow.core.util.StringParser.generateAlertName
 import me.ljj.weaknow.core.util.StringParser.generateTemperatureTrend
 import me.ljj.weaknow.core.util.StringParser.generateWeatherAdvice
 import me.ljj.weaknow.ui.component.HourlyWeatherChart
+import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
+import me.ljj.weaknow.ui.theme.ColorUtil
 import me.ljj.weaknow.viewmodel.HomeViewModel
 import java.util.Date
 
 enum class PageTag(val description: String) {
+    Warning("预警"),
     Hourly("逐小时天气"),
     Daily("每日天气"),
     AirQuality("空气质量"),
@@ -56,8 +69,7 @@ enum class PageTag(val description: String) {
     Humidity("湿度"),
     Pressure("气压"),
     Wind("风向"),
-    Rain("降雨"),
-    Warning("预警")
+    Rain("降雨")
 }
 
 @Composable
@@ -119,9 +131,12 @@ fun DetailContent(
 ) {
     val scope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+    // 可用页签
+    val availablePages = PageTag.entries.toList()
+        .filter { !viewModel.alerts.collectAsState().value[locationIndex].isNullOrEmpty() || it != PageTag.Warning }
     val pagerState = rememberPagerState(
-        initialPage = pageTag.ordinal,
-        pageCount = { PageTag.entries.size }
+        initialPage = availablePages.indexOf(pageTag).coerceAtLeast(0),
+        pageCount = { availablePages.size }
     )
     LaunchedEffect(pagerState.currentPage) {
         val targetIndex = pagerState.currentPage
@@ -148,7 +163,7 @@ fun DetailContent(
                 contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
                 horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
             ) {
-                items(PageTag.entries.size) { index ->
+                items(availablePages.size) { index ->
                     Button(
                         onClick = {
                             scope.launch {
@@ -164,7 +179,7 @@ fun DetailContent(
                             contentColor = MaterialTheme.colorScheme.onTertiary
                         )
                     ) {
-                        Text(text = PageTag.entries[index].description)
+                        Text(text = availablePages[index].description)
                     }
                 }
             }
@@ -180,17 +195,189 @@ fun DetailContent(
                     snapPositionalThreshold = 0.3f
                 )
             ) { page ->
-                when (PageTag.entries[page]) {
-                    PageTag.Hourly -> HourlyDetail(viewModel, locationIndex)
-                    PageTag.Daily -> DailyDetail(viewModel, locationIndex)
-                    PageTag.AirQuality -> AirQualityDetail(viewModel, locationIndex)
-                    PageTag.WeatherIndex -> WeatherIndexDetail(viewModel, locationIndex)
-                    PageTag.Temperature -> TemperatureDetail(viewModel, locationIndex)
-                    PageTag.Humidity -> HumidityDetail(viewModel, locationIndex)
-                    PageTag.Pressure -> PressureDetail(viewModel, locationIndex)
-                    PageTag.Wind -> WindDetail(viewModel, locationIndex)
-                    PageTag.Rain -> RainDetail(viewModel, locationIndex)
-                    PageTag.Warning -> WarningDetail(viewModel, locationIndex)
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    when (availablePages[page]) {
+                        PageTag.Warning -> WarningDetail(viewModel, locationIndex)
+                        PageTag.Hourly -> HourlyDetail(viewModel, locationIndex)
+                        PageTag.Daily -> DailyDetail(viewModel, locationIndex)
+                        PageTag.AirQuality -> AirQualityDetail(viewModel, locationIndex)
+                        PageTag.WeatherIndex -> WeatherIndexDetail(viewModel, locationIndex)
+                        PageTag.Temperature -> TemperatureDetail(viewModel, locationIndex)
+                        PageTag.Humidity -> HumidityDetail(viewModel, locationIndex)
+                        PageTag.Pressure -> PressureDetail(viewModel, locationIndex)
+                        PageTag.Wind -> WindDetail(viewModel, locationIndex)
+                        PageTag.Rain -> RainDetail(viewModel, locationIndex)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WarningDetail(
+    viewModel: HomeViewModel,
+    locationIndex: Int
+) {
+    val scope = rememberCoroutineScope()
+    val alerts = viewModel.alerts.collectAsState().value[locationIndex]
+    if (alerts.isNullOrEmpty()) {
+        Text(
+            text = "暂无预警",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(Height.PLACEHOLDER),
+            textAlign = TextAlign.Center
+        )
+    } else {
+        val pagerState = rememberPagerState(
+            initialPage = 0,
+            pageCount = { alerts.size }
+        )
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(alerts.size) { index ->
+                    Text(
+                        text = alerts[index].first.eventType.name,
+                        textDecoration = if (pagerState.currentPage == index) TextDecoration.Underline else null,
+                        color = if (pagerState.currentPage == index) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.clickable {
+                            scope.launch {
+                                pagerState.animateScrollToPage(
+                                    page = index,
+                                    animationSpec = tween(ANIMATION_TIME)
+                                )
+                            }
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
+                beyondViewportPageCount = 1,
+                pageSpacing = Padding.CARD_BETWEEN,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapPositionalThreshold = 0.3f
+                )
+            ) { page ->
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    val alertWithAttributions = alerts[page]
+                    val alert = alertWithAttributions.first
+                    val attributions = alertWithAttributions.second
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
+                    ) {
+                        RoundedCornerCard(
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                                    ) {
+                                        Text(
+                                            text = generateAlertName(alert),
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                        Text(
+                                            text = alert.issuedTime.formatedDateToDateString(),
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                        Text(
+                                            text = attributions[0],
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier.padding(Padding.WIDGET_INNER)
+                                    ) {
+                                        QWeatherIcon(
+                                            alert.icon,
+                                            color = ColorUtil.fromString(alert.color.code),
+                                            size = Size.ICON_BIG
+                                        )
+                                    }
+                                }
+                                HorizontalDivider(
+                                    thickness = Width.BORDER_LINE,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
+                                Text(
+                                    text = alert.description
+                                )
+                            }
+                        }
+                        alert.criteria?.let {
+                            RoundedCornerCard(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                                ) {
+                                    Text(
+                                        "关于",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    HorizontalDivider(
+                                        thickness = Width.BORDER_LINE,
+                                        color = MaterialTheme.colorScheme.outline
+                                    )
+                                    Text(
+                                        text = it
+                                    )
+                                }
+                            }
+                        }
+                        alert.instruction?.let {
+                            RoundedCornerCard(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                                ) {
+                                    Text(
+                                        "指南",
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    HorizontalDivider(
+                                        thickness = Width.BORDER_LINE,
+                                        color = MaterialTheme.colorScheme.outline
+                                    )
+                                    Text(
+                                        text = it
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -203,65 +390,61 @@ fun HourlyDetail(
     locationIndex: Int
 ) {
     val hourlies = viewModel.hourlyWeathers.collectAsState().value[locationIndex]
-    Box(
-        modifier = Modifier.fillMaxSize()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-        ) {
-            hourlies?.let {
-                HourlyWeatherChart(
-                    viewModel,
-                    hourlies
-                )
-            }
-            generateTemperatureTrend(hourlies)?.let {
-                RoundedCornerCard(
-                    modifier = Modifier.fillMaxWidth()
+        hourlies?.let {
+            HourlyWeatherChart(
+                viewModel,
+                hourlies
+            )
+        }
+        generateTemperatureTrend(hourlies)?.let {
+            RoundedCornerCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-                    ) {
-                        Text(
-                            text = "温度趋势",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        HorizontalDivider(
-                            thickness = Width.BORDER_LINE,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    Text(
+                        text = "温度趋势",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    HorizontalDivider(
+                        thickness = Width.BORDER_LINE,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
-            generateWeatherAdvice(hourlies)?.let {
-                RoundedCornerCard(
-                    modifier = Modifier.fillMaxWidth()
+        }
+        generateWeatherAdvice(hourlies)?.let {
+            RoundedCornerCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
-                    ) {
-                        Text(
-                            text = "天气建议",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        HorizontalDivider(
-                            thickness = Width.BORDER_LINE,
-                            color = MaterialTheme.colorScheme.outline
-                        )
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    Text(
+                        text = "天气建议",
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    HorizontalDivider(
+                        thickness = Width.BORDER_LINE,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
             }
         }
@@ -334,13 +517,4 @@ fun RainDetail(
     locationIndex: Int
 ) {
     Text(text = "RainDetail")
-}
-
-@Composable
-fun WarningDetail(
-    viewModel: HomeViewModel,
-    locationIndex: Int
-) {
-    val alert = viewModel.alerts.collectAsState().value[locationIndex]
-    Text(text = "WarningDetail")
 }

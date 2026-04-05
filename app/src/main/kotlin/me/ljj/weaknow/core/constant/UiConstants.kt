@@ -29,3 +29,7 @@ object Size {
 object Width {
     val BORDER_LINE = 1.dp
 }
+
+object Height {
+    val PLACEHOLDER = 100.dp
+}

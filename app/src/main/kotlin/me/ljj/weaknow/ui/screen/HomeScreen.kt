@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Masks
 import androidx.compose.material.icons.filled.Medication
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SportsHandball
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Traffic
@@ -80,6 +81,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
@@ -101,6 +103,7 @@ import me.ljj.weaknow.core.util.StringParser.generateFeelsLikeAdvice
 import me.ljj.weaknow.core.util.StringParser.generateHumidityAdvice
 import me.ljj.weaknow.core.util.StringParser.generatePressureAdvice
 import me.ljj.weaknow.core.util.StringParser.generateVisAdvice
+import me.ljj.weaknow.core.util.StringParser.generateWeatherAdvice
 import me.ljj.weaknow.core.util.StringParser.parseHour
 import me.ljj.weaknow.core.util.StringParser.parseIsDay
 import me.ljj.weaknow.core.util.StringParser.parseMonthDay
@@ -684,6 +687,27 @@ fun HourlyWeatherForecast(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
         ) {
+            generateWeatherAdvice(hourlyWeathers)?.let {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.Notifications,
+                        null
+                    )
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                HorizontalDivider(
+                    thickness = Width.BORDER_LINE,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
             LazyRow(
                 modifier = Modifier.clip(RoundedCornerShape(Size.ROUNDED_CORNER))
             ) {

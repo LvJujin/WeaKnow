@@ -1,7 +1,9 @@
 package me.ljj.weaknow.core.util
 
+import me.ljj.weaknow.core.extension.colorCodeToName
 import me.ljj.weaknow.core.extension.indexOfFirstIndexed
 import me.ljj.weaknow.core.util.calculator.calculateWeatherDuration
+import me.ljj.weaknow.domain.response.Alert
 import me.ljj.weaknow.domain.response.Hourly
 import java.text.SimpleDateFormat
 import java.time.LocalTime
@@ -11,7 +13,7 @@ import java.util.Locale
 object StringParser {
     /**
      * 把标准时字符串解析为时间点
-     * @param timeStr 标准时字符串，格式为 `yyyy-MM-dd'T'HH:mm:ssXXX`
+     * @param timeStr 标准时字符串，格式为 `yyyy-MM-dd'T'HH:mmXXXXX`
      */
     fun parseHour(timeStr: String?): String {
         return if (timeStr != null) {
@@ -242,5 +244,9 @@ object StringParser {
             "未来${temperatures.size}小时内"
         }
         return "$timeRangeAdvice$trendDescription$advice"
+    }
+
+    fun generateAlertName(alert: Alert): String {
+        return alert.eventType.name + alert.color.code.colorCodeToName() + "预警"
     }
 }
