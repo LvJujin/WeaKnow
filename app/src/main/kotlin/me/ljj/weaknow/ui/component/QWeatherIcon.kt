@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,7 +46,7 @@ fun QWeatherIcon(
             painter = painter,
             contentDescription = null,
             modifier = Modifier.size(size),
-            tint = color ?: Color.Unspecified
+            tint = color ?: MaterialTheme.colorScheme.onPrimary
         )
         // 降雨类天气，降水概率
         if (iconNode?.toIntOrNull() in 300..399 && !pop.isNullOrEmpty() && pop.toIntOrNull() in 0..100) {

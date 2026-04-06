@@ -6,7 +6,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,12 +71,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -90,6 +89,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.LottieConstants
+import com.airbnb.lottie.compose.animateLottieCompositionAsState
+import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import me.ljj.weaknow.R
@@ -141,8 +145,13 @@ enum class Screen(val route: String) {
     }
 }
 
-enum class WallPaperType {
-    IMAGE, COLOR, GRADIENT
+enum class WeatherBackgroundType(val animationRes: Int) {
+    NIGHT(R.raw.bg_sunny),
+    SUNNY(R.raw.bg_sunny),
+    RAINY(R.raw.bg_sunny),
+    CLOUDY(R.raw.bg_sunny),
+    SNOWY(R.raw.bg_sunny),
+    HAZY(R.raw.bg_sunny),
 }
 
 @Composable
@@ -358,7 +367,9 @@ fun HomeScreen(
             )
         }
     ) { innerPadding ->
-        BackgroundWallpaper {
+        BackgroundWallpaper(
+            viewModel = viewModel
+        ) {
             HomeContent(context, viewModel, navController, innerPadding)
         }
     }
@@ -369,35 +380,38 @@ fun HomeScreen(
  */
 @Composable
 fun BackgroundWallpaper(
-    type: WallPaperType = WallPaperType.COLOR,
+    viewModel: HomeViewModel,
     content: @Composable () -> Unit
 ) {
+    val index = viewModel.index.collectAsState().value
+    val now = viewModel.nowWeathers.collectAsState().value[index]
+    val weatherType = now?.let {
+        getWeatherBackgroundType(it.icon)
+    } ?: WeatherBackgroundType.NIGHT
+    val compositionResult = rememberLottieComposition(
+        LottieCompositionSpec.RawRes(weatherType.animationRes)
+    )
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(
-                when (type) {
-                    WallPaperType.IMAGE -> Modifier
-                    WallPaperType.COLOR -> Modifier.background(MaterialTheme.colorScheme.background)
-                    WallPaperType.GRADIENT -> Modifier.background(
-                        Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.tertiary,
-                                MaterialTheme.colorScheme.secondary
-                            )
-                        )
-                    )
-                }
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
-        if (type == WallPaperType.IMAGE) {
-            Image(
-                painter = painterResource(R.drawable.bg),
-                contentDescription = "天气背景",
+        if (compositionResult.isSuccess) {
+            val composition = compositionResult.value
+            val progress by animateLottieCompositionAsState(
+                composition = composition,
+                iterations = LottieConstants.IterateForever,
+                isPlaying = true,
+                speed = 1.0f,
+                restartOnPlay = false
+            )
+            LottieAnimation(
+                composition = composition,
+                progress = { progress },
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer(alpha = Alpha.BACKGROUND),
-                contentScale = ContentScale.Crop
+                    .clipToBounds(),
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                clipToCompositionBounds = false
             )
         }
         content()
@@ -420,6 +434,15 @@ fun HomeContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Black.copy(0.3f),
+                        Color.Black.copy(0.6f)
+                    )
+                )
+            )
     ) {
         if (updating) {
             Box(
@@ -572,7 +595,9 @@ fun NowWeatherForecast(
         modifier = Modifier
             .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
             .clickable(onClick = {
-                navController.navigate(Screen.toDetailPage(PageTag.Hourly)) { launchSingleTop = true }
+                navController.navigate(Screen.toDetailPage(PageTag.Hourly)) {
+                    launchSingleTop = true
+                }
             })
             .padding(Padding.AREA_INNER),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -580,15 +605,18 @@ fun NowWeatherForecast(
         Text(
             "${nowWeather?.temp ?: "--"}°",
             fontSize = 64.sp,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             "最高${dailyWeathers?.get(0)?.tempMax ?: "--"}° 最低${dailyWeathers?.get(0)?.tempMin ?: "--"}°",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.onBackground
         )
         Text(
             nowWeather?.text ?: "未知",
-            fontSize = 18.sp
+            fontSize = 18.sp,
+            color = MaterialTheme.colorScheme.onBackground
         )
     }
 }
@@ -1076,5 +1104,18 @@ fun DataSourceStatement(weatherIconType: Boolean) {
             QWeatherIcon("qweather", weatherIconType)
             Text("和风天气 提供")
         }
+    }
+}
+
+fun getWeatherBackgroundType(
+    codeStr: String
+): WeatherBackgroundType {
+    return when (codeStr.toIntOrNull()) {
+        in 150..153 -> WeatherBackgroundType.NIGHT
+        in 300.. 399 -> WeatherBackgroundType.RAINY
+        in 101..104 -> WeatherBackgroundType.CLOUDY
+        in 400..499 -> WeatherBackgroundType.SNOWY
+        in 500..515 -> WeatherBackgroundType.HAZY
+        else -> WeatherBackgroundType.SUNNY
     }
 }

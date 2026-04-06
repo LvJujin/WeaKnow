@@ -17,6 +17,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -35,6 +36,8 @@ import me.ljj.weaknow.data.repository.DatabaseRepository
 import me.ljj.weaknow.data.repository.PrefRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
 import me.ljj.weaknow.ui.screen.Navigation
+import me.ljj.weaknow.ui.screen.WeatherBackgroundType
+import me.ljj.weaknow.ui.screen.getWeatherBackgroundType
 import me.ljj.weaknow.ui.theme.WeaKnowTheme
 import me.ljj.weaknow.viewmodel.HomeViewModel
 import me.ljj.weaknow.viewmodel.HomeViewModelFactory
@@ -51,7 +54,9 @@ class HomeActivity : ComponentActivity() {
         initViewModel()
         enableEdgeToEdge()
         setContent {
-            WeaKnowTheme {
+            WeaKnowTheme(
+                darkTheme = if (getWeatherBackgroundType("") == WeatherBackgroundType.NIGHT) true else isSystemInDarkTheme()
+            ) {
                 Navigation(this, viewModel)
             }
         }

@@ -4,7 +4,7 @@ import me.ljj.weaknow.domain.model.Selection
 import me.ljj.weaknow.domain.model.SelectionOption
 
 sealed class Setting<T>(val key: String, val selection: Selection<T>) {
-    object HourlyWeatherHours : Setting<Int>(
+    data object HourlyWeatherHours : Setting<Int>(
         "hourly_weather_hours",
         Selection(
             title = "逐小时天气预报小时数",
@@ -17,7 +17,7 @@ sealed class Setting<T>(val key: String, val selection: Selection<T>) {
         )
     )
 
-    object DailyWeatherDays : Setting<Int>(
+    data object DailyWeatherDays : Setting<Int>(
         "daily_weather_days",
         Selection(
             title = "每日天气预报天数",
@@ -32,7 +32,7 @@ sealed class Setting<T>(val key: String, val selection: Selection<T>) {
         )
     )
 
-    object WeatherIconType : Setting<Boolean>(
+    data object WeatherIconType : Setting<Boolean>(
         "weather_icon_type",
         Selection(
             title = "天气图标类型",
