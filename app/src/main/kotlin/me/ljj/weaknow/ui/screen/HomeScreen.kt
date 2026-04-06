@@ -146,12 +146,12 @@ enum class Screen(val route: String) {
 }
 
 enum class WeatherBackgroundType(val animationRes: Int) {
-    NIGHT(R.raw.bg_sunny),
-    SUNNY(R.raw.bg_sunny),
-    RAINY(R.raw.bg_sunny),
-    CLOUDY(R.raw.bg_sunny),
-    SNOWY(R.raw.bg_sunny),
-    HAZY(R.raw.bg_sunny),
+    NIGHT(R.raw.bg_rainy),
+    SUNNY(R.raw.bg_rainy),
+    RAINY(R.raw.bg_rainy),
+    CLOUDY(R.raw.bg_rainy),
+    SNOWY(R.raw.bg_rainy),
+    HAZY(R.raw.bg_rainy),
 }
 
 @Composable
@@ -376,7 +376,7 @@ fun HomeScreen(
 }
 
 /**
- * 背景壁纸，可使用图片、纯色、渐变色等
+ * 背景壁纸
  */
 @Composable
 fun BackgroundWallpaper(
@@ -438,8 +438,8 @@ fun HomeContent(
                 Brush.verticalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        Color.Black.copy(0.3f),
-                        Color.Black.copy(0.6f)
+                        Color.Black.copy(0.24f),
+                        Color.Black.copy(0.48f)
                     )
                 )
             )
