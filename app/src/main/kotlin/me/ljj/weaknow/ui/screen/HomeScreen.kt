@@ -1112,7 +1112,7 @@ fun getWeatherBackgroundType(
 ): WeatherBackgroundType {
     return when (codeStr.toIntOrNull()) {
         in 150..153 -> WeatherBackgroundType.NIGHT
-        in 300.. 399 -> WeatherBackgroundType.RAINY
+        in 300..399 -> WeatherBackgroundType.RAINY
         in 101..104 -> WeatherBackgroundType.CLOUDY
         in 400..499 -> WeatherBackgroundType.SNOWY
         in 500..515 -> WeatherBackgroundType.HAZY
