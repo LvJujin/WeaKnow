@@ -28,7 +28,6 @@ data class WeatherIndexDaily(
     val text: String? = null
 )
 
-@Suppress("unused")
 enum class WeatherIndexType(val value: Int) {
     ALL(0),              // 全部天气指数
     SPORT(1),            // 运动指数
@@ -46,5 +45,11 @@ enum class WeatherIndexType(val value: Int) {
     MAKEUP(13),          // 化妆指数
     DRYING(14),          // 晾晒指数
     TRAFFIC(15),         // 交通指数
-    SUNSCREEN(16)        // 防晒指数
+    SUNSCREEN(16);       // 防晒指数
+
+    companion object {
+        fun getTypeValues(): List<Int> {
+            return entries.filter { it != ALL }.map { it.value }
+        }
+    }
 }

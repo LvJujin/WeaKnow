@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -40,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +57,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.navigation.NavController
 import kotlinx.coroutines.launch
-import me.ljj.weaknow.core.constant.Height
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
@@ -70,6 +69,7 @@ import me.ljj.weaknow.core.util.StringParser.generateTemperatureTrend
 import me.ljj.weaknow.core.util.StringParser.generateWeatherAdvice
 import me.ljj.weaknow.core.util.StringParser.parseIsDay
 import me.ljj.weaknow.core.util.StringParser.parseWeekDay
+import me.ljj.weaknow.domain.response.WeatherIndexType
 import me.ljj.weaknow.ui.component.DailyWeatherGridItem
 import me.ljj.weaknow.ui.component.HourlyWeatherChart
 import me.ljj.weaknow.ui.component.QWeatherIcon
@@ -246,15 +246,7 @@ fun WarningDetail(
 ) {
     val scope = rememberCoroutineScope()
     val alerts = viewModel.alerts.collectAsState().value[locationIndex]
-    if (alerts.isNullOrEmpty()) {
-        Text(
-            text = "暂无预警",
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(Height.PLACEHOLDER),
-            textAlign = TextAlign.Center
-        )
-    } else {
+    if (!alerts.isNullOrEmpty()) {
         val pagerState = rememberPagerState(
             initialPage = 0,
             pageCount = { alerts.size }
@@ -764,14 +756,118 @@ fun WeatherIndexDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    val weatherIndex = viewModel.weatherIndices.collectAsState().value[locationIndex]
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-    ) {
-
+    val weatherIndexes = viewModel.weatherIndices.collectAsState().value[locationIndex]
+    weatherIndexes?.let {
+        val scope = rememberCoroutineScope()
+        val lazyListState = rememberLazyListState()
+        val types = WeatherIndexType.getTypeValues().mapNotNull { type ->
+            val name = weatherIndexes.firstOrNull { it.type.toInt() == type }?.name
+            if (name != null) Pair(type, name) else null
+        }
+        val pagerState = rememberPagerState(
+            initialPage = 0,
+            pageCount = { types.size }
+        )
+        LaunchedEffect(pagerState.currentPage) {
+            val targetIndex = pagerState.currentPage
+            val viewportWidth = lazyListState.layoutInfo.viewportSize.width
+            val visibleItem = lazyListState.layoutInfo.visibleItemsInfo.find { it.index == targetIndex }
+            val itemWidth = visibleItem?.size ?: 100
+            lazyListState.animateScrollToItem(
+                targetIndex,
+                -(viewportWidth - itemWidth) / 2
+            )
+        }
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LazyRow(
+                state = lazyListState,
+                horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(types.size) { index ->
+                    Text(
+                        text = types[index].second,
+                        textDecoration = if (pagerState.currentPage == index) TextDecoration.Underline else null,
+                        color = if (pagerState.currentPage == index) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.clickable {
+                            scope.launch {
+                                pagerState.animateScrollToPage(
+                                    page = index,
+                                    animationSpec = tween(ANIMATION_TIME)
+                                )
+                            }
+                        },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = Padding.AREA_INNER),
+                beyondViewportPageCount = 1,
+                pageSpacing = Padding.CARD_BETWEEN,
+                flingBehavior = PagerDefaults.flingBehavior(
+                    state = pagerState,
+                    snapPositionalThreshold = 0.3f
+                )
+            ) { page ->
+                val typologicWeatherIndexes = weatherIndexes.filter { it.type.toInt() == types[page].first }
+                val nowWeatherIndex = typologicWeatherIndexes.minByOrNull { it.date }
+                Box(
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
+                    ) {
+                        nowWeatherIndex?.let {
+                            RoundedCornerCard(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            it.category,
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                        VerticalDivider(
+                                            thickness = Width.BORDER_LINE,
+                                            color = MaterialTheme.colorScheme.outline
+                                        )
+                                        Text(
+                                            it.level,
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                    }
+                                    it.text?.let { text ->
+                                        Text(
+                                            text,
+                                            color = MaterialTheme.colorScheme.outline,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
