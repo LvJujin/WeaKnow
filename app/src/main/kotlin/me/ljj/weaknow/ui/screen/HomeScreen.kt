@@ -987,7 +987,7 @@ fun LivingIndexCard(
                     modifier = Modifier.size(Size.ICON)
                 )
                 Text(
-                    "生活指数",
+                    "天气指数",
                     style = MaterialTheme.typography.titleSmall
                 )
             }

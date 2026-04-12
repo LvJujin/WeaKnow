@@ -29,3 +29,15 @@ fun String.colorCodeToName(): String {
         else -> this
     }
 }
+
+fun String.uvIndexToCategory(): String {
+    val index = this.toInt()
+    return when (index) {
+        1 -> "最弱"
+        2 -> "弱"
+        3 -> "中等"
+        4 -> "强"
+        5 -> "很强"
+        else -> this
+    }
+}

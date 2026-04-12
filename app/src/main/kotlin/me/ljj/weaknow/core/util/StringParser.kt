@@ -63,6 +63,9 @@ object StringParser {
         } else { "" }
     }
 
+    /**
+     * 解析`yyyy-MM-dd`格式日期字符串为星期几
+     */
     fun parseWeekDay(dateStr: String?): String {
         return try {
             if (dateStr == null || dateStr.split("-").size != 3) return ""

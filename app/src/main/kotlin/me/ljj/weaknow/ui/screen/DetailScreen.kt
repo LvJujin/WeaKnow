@@ -18,24 +18,37 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.navigation.NavController
@@ -50,6 +63,9 @@ import me.ljj.weaknow.core.extension.toFormattedDateString
 import me.ljj.weaknow.core.util.StringParser.generateAlertName
 import me.ljj.weaknow.core.util.StringParser.generateTemperatureTrend
 import me.ljj.weaknow.core.util.StringParser.generateWeatherAdvice
+import me.ljj.weaknow.core.util.StringParser.parseIsDay
+import me.ljj.weaknow.core.util.StringParser.parseWeekDay
+import me.ljj.weaknow.ui.component.DailyWeatherGridItem
 import me.ljj.weaknow.ui.component.HourlyWeatherChart
 import me.ljj.weaknow.ui.component.QWeatherIcon
 import me.ljj.weaknow.ui.component.RoundedCornerCard
@@ -57,6 +73,8 @@ import me.ljj.weaknow.ui.component.TitleContentConstraintType
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.ui.theme.ColorUtil
 import me.ljj.weaknow.viewmodel.HomeViewModel
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Date
 
 enum class PageTag(val description: String) {
@@ -456,8 +474,187 @@ fun DailyDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    val daily = viewModel.dailyWeathers.collectAsState().value[locationIndex]
-    Text(text = "DailyDetail")
+    val dailies = viewModel.dailyWeathers.collectAsState().value[locationIndex]
+    val isFill = viewModel.weatherIconType.collectAsState().value
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+        dailies?.let {
+            RoundedCornerCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                var currentIndex by remember { mutableIntStateOf(0) }
+                val daily = dailies[currentIndex.coerceIn(0, dailies.size - 1)]
+                val isDay = parseIsDay(daily.sunrise, daily.sunset)
+                val dateFormatter = remember { DateTimeFormatter.ofPattern("yyyy-MM-dd") }
+                val availableDates = remember(dailies) {
+                    dailies.mapNotNull { daily ->
+                        try {
+                            LocalDate.parse(daily.fxDate, dateFormatter)
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }.toSet()
+                }
+                var selectedDate by remember { mutableStateOf(availableDates.elementAtOrNull(currentIndex)) }
+                var showDatePicker by remember { mutableStateOf(false) }
+                val selectableDates = remember(availableDates) {
+                    object : SelectableDates {
+                        override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                            val date = LocalDate.ofEpochDay(utcTimeMillis / 86400000)
+                            return date in availableDates
+                        }
+                    }
+                }
+                if (showDatePicker && selectedDate != null) {
+                    val datePickerState = androidx.compose.material3.rememberDatePickerState(
+                        initialSelectedDateMillis = selectedDate!!.toEpochDay() * 86400000,
+                        selectableDates = selectableDates
+                    )
+                    DatePickerDialog(
+                        onDismissRequest = { showDatePicker = false },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    datePickerState.selectedDateMillis?.let { millis ->
+                                        val selectedLocalDate = LocalDate.ofEpochDay(millis / 86400000)
+                                        val newIndex = dailies.indexOfFirst {
+                                            LocalDate.parse(it.fxDate, dateFormatter) == selectedLocalDate
+                                        }
+                                        if (newIndex >= 0) {
+                                            currentIndex = newIndex
+                                            selectedDate = selectedLocalDate
+                                        }
+                                    }
+                                    showDatePicker = false
+                                }
+                            ) {
+                                Text("确定")
+                            }
+                        }
+                    ) {
+                        DatePicker(
+                            state = datePickerState,
+                            showModeToggle = false
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = {
+                                currentIndex--
+                            },
+                            enabled = currentIndex > 0
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "上一个每日天气",
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
+                                .clickable { showDatePicker = !showDatePicker },
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                "${daily.fxDate.replace("-", "/")} ${parseWeekDay(daily.fxDate)}",
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                            Icon(
+                                if (showDatePicker) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = "选择日期",
+                                tint = MaterialTheme.colorScheme.outline
+                            )
+                        }
+                        IconButton(
+                            onClick = {
+                                currentIndex++
+                            },
+                            enabled = currentIndex < dailies.size - 1
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "下一个每日天气",
+                            )
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        QWeatherIcon(
+                            iconNode = if (isDay) daily.iconDay else daily.iconNight,
+                            isFill = isFill,
+                            size = Size.ICON_BIG
+                        )
+                        Text(
+                            "${daily.tempMin}°~${daily.tempMax}°",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                    Text(
+                        if (isDay) daily.textDay else daily.textNight,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        if (isDay) {
+                            "${daily.windDirDay} ${daily.windScaleDay} 级"
+                        } else {
+                            "${daily.windDirNight} ${daily.windScaleNight} 级"
+                        },
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                        ) {
+                            DailyWeatherGridItem(daily.uvIndex, "紫外线", Modifier.weight(1f))
+                            DailyWeatherGridItem("${daily.humidity}％", "相对湿度", Modifier.weight(1f))
+                            DailyWeatherGridItem("${daily.pressure}百帕", "大气压强", Modifier.weight(1f))
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                        ) {
+                            DailyWeatherGridItem("${daily.vis}公里", "能见度", Modifier.weight(1f))
+                            DailyWeatherGridItem("${daily.precip}毫米", "降水量", Modifier.weight(1f))
+                            daily.cloud?.let {
+                                DailyWeatherGridItem("${it}％", "云量", Modifier.weight(1f))
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                        ) {
+                            daily.sunrise?.let {
+                                DailyWeatherGridItem(it, "日出", Modifier.weight(1f))
+                            }
+                            daily.sunset?.let {
+                                DailyWeatherGridItem(it, "日落", Modifier.weight(1f))
+                            }
+                            DailyWeatherGridItem(daily.moonPhase, "月相", Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

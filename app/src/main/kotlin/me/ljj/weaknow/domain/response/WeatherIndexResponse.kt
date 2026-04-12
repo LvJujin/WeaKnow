@@ -11,13 +11,13 @@ data class WeatherIndexResponse(
 )
 
 /**
- * 生活指数
+ * 天气指数
  * @param date 预报日期
- * @param type 生活指数类型ID
- * @param name 生活指数名称
- * @param level 生活指数等级
- * @param category 生活指数级别
- * @param text 生活指数描述
+ * @param type 天气指数类型ID
+ * @param name 天气指数名称
+ * @param level 天气指数等级
+ * @param category 天气指数级别
+ * @param text 天气指数描述
  */
 data class WeatherIndexDaily(
     val date: String,
@@ -48,4 +48,3 @@ enum class WeatherIndexType(val value: Int) {
     TRAFFIC(15),         // 交通指数
     SUNSCREEN(16)        // 防晒指数
 }
-

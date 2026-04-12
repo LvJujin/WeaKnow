@@ -284,17 +284,17 @@ class QWeatherRepository(context: Context) {
                                 WeatherIndexEntity(location.id, type.toInt(), dailyList)
                             )
                             if (result <= 0) {
-                                Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的生活指数失败：插入数据库失败")
+                                Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的天气指数失败：插入数据库失败")
                             }
                         }
                     } else {
-                        Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的生活指数失败：响应无生活指数数据")
+                        Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的天气指数失败：响应无天气指数数据")
                     }
                 } else {
-                    Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的生活指数失败：响应状态${response.isSuccess}，错误码${response.getOrNull()?.code}")
+                    Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的天气指数失败：响应状态${response.isSuccess}，错误码${response.getOrNull()?.code}")
                 }
             }  catch (e: Exception) {
-                Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的生活指数失败：${e.message}")
+                Logger.writeToFile(Logger.LogLevel.ERROR, "同步${location.name}的天气指数失败：${e.message}")
             }
         } else {
             Logger.writeToFile(Logger.LogLevel.ERROR, "syncWeatherIndexForLocation：位置不存在")
