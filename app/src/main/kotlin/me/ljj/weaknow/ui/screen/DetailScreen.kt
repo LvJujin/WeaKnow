@@ -2,6 +2,7 @@ package me.ljj.weaknow.ui.screen
 
 import android.content.Context
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,12 +13,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -49,6 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.navigation.NavController
@@ -59,6 +63,7 @@ import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.constant.TimeConstants.ANIMATION_TIME
 import me.ljj.weaknow.core.constant.Width
 import me.ljj.weaknow.core.extension.formatedDateToDateString
+import me.ljj.weaknow.core.extension.rgba
 import me.ljj.weaknow.core.extension.toFormattedDateString
 import me.ljj.weaknow.core.util.StringParser.generateAlertName
 import me.ljj.weaknow.core.util.StringParser.generateTemperatureTrend
@@ -663,7 +668,95 @@ fun AirQualityDetail(
     locationIndex: Int
 ) {
     val airQuality = viewModel.airQuality.collectAsState().value[locationIndex]
-    Text(text = "AirQualityDetail")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+        airQuality?.let {
+            val indexes = airQuality.first
+            val pollutants = airQuality.second
+            val mainIndex = indexes.find { it.name == "AQI (CN)" } ?: indexes[0]
+            RoundedCornerCard(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                        ) {
+                            Text(
+                                "${mainIndex.aqiDisplay}-${mainIndex.category}",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                            Text(
+                                mainIndex.name,
+                                color = MaterialTheme.colorScheme.outline,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(Size.ICON_BIG)
+                                .clip(CircleShape)
+                                .background(
+                                    Color.rgba(
+                                        red = mainIndex.color.red,
+                                        green = mainIndex.color.green,
+                                        blue = mainIndex.color.blue,
+                                        alpha = mainIndex.color.alpha
+                                    )
+                                )
+                        )
+                    }
+                    HorizontalDivider(
+                        thickness = Width.BORDER_LINE,
+                        color = MaterialTheme.colorScheme.outline
+                    )
+                    // 污染物
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        items(
+                            pollutants.size
+                        ) { i ->
+                            val pollutant = pollutants[i]
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    pollutant.name,
+                                    color = MaterialTheme.colorScheme.outline,
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                                Text(
+                                    "${pollutant.concentration.value}",
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                                Text(
+                                    pollutant.concentration.unit,
+                                    color = MaterialTheme.colorScheme.outline,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // TODO：每日空气质量预报
+    }
 }
 
 @Composable
@@ -672,7 +765,14 @@ fun WeatherIndexDetail(
     locationIndex: Int
 ) {
     val weatherIndex = viewModel.weatherIndices.collectAsState().value[locationIndex]
-    Text(text = "WeatherIndexDetail")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+
+    }
 }
 
 @Composable
@@ -680,8 +780,14 @@ fun TemperatureDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
 
-    Text(text = "TemperatureDetail")
+    }
 }
 
 @Composable
@@ -689,7 +795,14 @@ fun HumidityDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    Text(text = "HumidityDetail")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+
+    }
 }
 
 @Composable
@@ -697,7 +810,14 @@ fun PressureDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    Text(text = "PressureDetail")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+
+    }
 }
 
 @Composable
@@ -705,7 +825,14 @@ fun WindDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    Text(text = "WindDetail")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+
+    }
 }
 
 @Composable
@@ -713,5 +840,12 @@ fun RainDetail(
     viewModel: HomeViewModel,
     locationIndex: Int
 ) {
-    Text(text = "RainDetail")
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
+    ) {
+
+    }
 }
