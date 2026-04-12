@@ -900,7 +900,7 @@ fun TipsArea(
                 advice = generateFeelsLikeAdvice(now?.feelsLike, now?.temp)
             )
         }) {
-            navController.navigate(Screen.toDetailPage(PageTag.Temperature)) { launchSingleTop = true }
+            navController.navigate(Screen.toDetailPage(PageTag.Daily)) { launchSingleTop = true }
         }
         item({
             WeatherIndexContent(
@@ -928,7 +928,7 @@ fun TipsArea(
                 advice = generateHumidityAdvice(now?.humidity)
             )
         }) {
-            navController.navigate(Screen.toDetailPage(PageTag.Humidity)) { launchSingleTop = true }
+            navController.navigate(Screen.toDetailPage(PageTag.Daily)) { launchSingleTop = true }
         }
         item({
             WeatherIndexContent(
@@ -954,7 +954,7 @@ fun TipsArea(
                 advice = generatePressureAdvice(now?.pressure)
             )
         }) {
-            navController.navigate(Screen.toDetailPage(PageTag.Pressure)) { launchSingleTop = true }
+            navController.navigate(Screen.toDetailPage(PageTag.Daily)) { launchSingleTop = true }
         }
     }
 }

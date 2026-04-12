@@ -88,10 +88,7 @@ enum class PageTag(val description: String) {
     Daily("每日天气"),
     AirQuality("空气质量"),
     WeatherIndex("天气指数"),
-    Temperature("温度"),
-    Humidity("湿度"),
-    Pressure("气压"),
-    Wind("风向"),
+    Wind("风向风力"),
     Rain("降雨")
 }
 
@@ -227,9 +224,6 @@ fun DetailContent(
                         PageTag.Daily -> DailyDetail(viewModel, locationIndex)
                         PageTag.AirQuality -> AirQualityDetail(viewModel, locationIndex)
                         PageTag.WeatherIndex -> WeatherIndexDetail(viewModel, locationIndex)
-                        PageTag.Temperature -> TemperatureDetail(viewModel, locationIndex)
-                        PageTag.Humidity -> HumidityDetail(viewModel, locationIndex)
-                        PageTag.Pressure -> PressureDetail(viewModel, locationIndex)
                         PageTag.Wind -> WindDetail(viewModel, locationIndex)
                         PageTag.Rain -> RainDetail(viewModel, locationIndex)
                     }
@@ -868,51 +862,6 @@ fun WeatherIndexDetail(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun TemperatureDetail(
-    viewModel: HomeViewModel,
-    locationIndex: Int
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-    ) {
-
-    }
-}
-
-@Composable
-fun HumidityDetail(
-    viewModel: HomeViewModel,
-    locationIndex: Int
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-    ) {
-
-    }
-}
-
-@Composable
-fun PressureDetail(
-    viewModel: HomeViewModel,
-    locationIndex: Int
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-    ) {
-
     }
 }
 
