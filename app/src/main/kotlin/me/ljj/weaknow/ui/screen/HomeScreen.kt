@@ -1,13 +1,16 @@
 package me.ljj.weaknow.ui.screen
 
 import android.content.Context
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -125,11 +128,13 @@ import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.TopTitleBar
 import me.ljj.weaknow.ui.component.WeatherIndexDescription
 import me.ljj.weaknow.ui.component.WeatherIndexGridItem
+import me.ljj.weaknow.ui.component.WindCompass
 import me.ljj.weaknow.ui.layout.SquareCardGrid
 import me.ljj.weaknow.ui.layout.VerticalCardGrid
 import me.ljj.weaknow.ui.layout.WeatherIndexContent
 import me.ljj.weaknow.ui.theme.ColorUtil
 import me.ljj.weaknow.viewmodel.HomeViewModel
+import java.time.LocalTime
 
 enum class Screen(val route: String) {
     Home("home"),
@@ -146,11 +151,11 @@ enum class Screen(val route: String) {
 }
 
 enum class WeatherBackgroundType(val animationRes: Int) {
-    NIGHT(R.raw.bg_rainy),
-    SUNNY(R.raw.bg_rainy),
+    NIGHT(R.raw.bg_night),
+    SUNNY(R.raw.bg_sunny),
     RAINY(R.raw.bg_rainy),
-    CLOUDY(R.raw.bg_rainy),
-    SNOWY(R.raw.bg_rainy),
+    CLOUDY(R.raw.bg_cloudy),
+    SNOWY(R.raw.bg_snowy),
     HAZY(R.raw.bg_rainy),
 }
 
@@ -383,36 +388,46 @@ fun BackgroundWallpaper(
     viewModel: HomeViewModel,
     content: @Composable () -> Unit
 ) {
+    val updating = viewModel.updating.collectAsState().value
     val index = viewModel.index.collectAsState().value
     val now = viewModel.nowWeathers.collectAsState().value[index]
     val weatherType = now?.let {
         getWeatherBackgroundType(it.icon)
-    } ?: WeatherBackgroundType.NIGHT
-    val compositionResult = rememberLottieComposition(
-        LottieCompositionSpec.RawRes(weatherType.animationRes)
-    )
+    } ?: WeatherBackgroundType.SUNNY
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        if (compositionResult.isSuccess) {
-            val composition = compositionResult.value
-            val progress by animateLottieCompositionAsState(
-                composition = composition,
-                iterations = LottieConstants.IterateForever,
-                isPlaying = true,
-                speed = 1.0f,
-                restartOnPlay = false
+        AnimatedContent(
+            targetState = weatherType,
+            transitionSpec = {
+                fadeIn(animationSpec = tween(durationMillis = ANIMATION_TIME)) togetherWith
+                        fadeOut(animationSpec = tween(durationMillis = ANIMATION_TIME))
+            },
+            label = "WeatherBackgroundTransition"
+        ) { targetWeatherType ->
+            val compositionResult = rememberLottieComposition(
+                LottieCompositionSpec.RawRes(targetWeatherType.animationRes)
             )
-            LottieAnimation(
-                composition = composition,
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clipToBounds(),
-                contentScale = ContentScale.Crop,
-                alignment = Alignment.TopCenter,
-                clipToCompositionBounds = false
-            )
+            if (!updating && compositionResult.isSuccess) {
+                val composition = compositionResult.value
+                val progress by animateLottieCompositionAsState(
+                    composition = composition,
+                    iterations = LottieConstants.IterateForever,
+                    isPlaying = true,
+                    speed = 1.0f,
+                    restartOnPlay = false
+                )
+                LottieAnimation(
+                    composition = composition,
+                    progress = { progress },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clipToBounds(),
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    clipToCompositionBounds = false
+                )
+            }
         }
         content()
     }
@@ -434,13 +449,22 @@ fun HomeContent(
         modifier = Modifier
             .fillMaxSize()
             .padding(innerPadding)
+            // 背景渐变遮罩
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        Color.Black.copy(0.24f),
-                        Color.Black.copy(0.48f)
-                    )
+                    colors = if (isSystemInDarkTheme()) {
+                        listOf(
+                            Color.Black.copy(0.24f),
+                            Color.Black.copy(0.48f),
+                            Color.Black.copy(0.72f)
+                        )
+                    } else {
+                        listOf(
+                            Color.Transparent,
+                            Color.Black.copy(0.24f),
+                            Color.Black.copy(0.48f)
+                        )
+                    }
                 )
             )
     ) {
@@ -907,14 +931,19 @@ fun TipsArea(
                 Icons.Default.Air,
                 title = "风",
                 content = {
-                    WeatherIndexDescription(
-                        now?.windDir ?: "未知",
-                        "${now?.windScale ?: "-"}级 | ${now?.windSpeed}km/h"
+                    now?.let {
+                        WindCompass(
+                            now.wind360,
+                            now.windScale
+                        )
+                    } ?: WeatherIndexDescription(
+                        "未知",
+                        "-级 | --km/h"
                     )
                 }
             )
         }) {
-            navController.navigate(Screen.toDetailPage(PageTag.Wind)) { launchSingleTop = true }
+            navController.navigate(Screen.toDetailPage(PageTag.Daily)) { launchSingleTop = true }
         }
         item({
             WeatherIndexContent(
@@ -1110,12 +1139,17 @@ fun DataSourceStatement(weatherIconType: Boolean) {
 fun getWeatherBackgroundType(
     codeStr: String
 ): WeatherBackgroundType {
-    return when (codeStr.toIntOrNull()) {
-        in 150..153 -> WeatherBackgroundType.NIGHT
-        in 300..399 -> WeatherBackgroundType.RAINY
-        in 101..104 -> WeatherBackgroundType.CLOUDY
-        in 400..499 -> WeatherBackgroundType.SNOWY
-        in 500..515 -> WeatherBackgroundType.HAZY
-        else -> WeatherBackgroundType.SUNNY
+    val time = LocalTime.now()
+    if (time.hour >= 20 || time.hour < 6) {
+        return WeatherBackgroundType.NIGHT
+    } else {
+        return when (codeStr.toIntOrNull()) {
+            in 150..153 -> WeatherBackgroundType.NIGHT
+            in 300..399 -> WeatherBackgroundType.RAINY
+            in 101..104 -> WeatherBackgroundType.CLOUDY
+            in 400..499 -> WeatherBackgroundType.SNOWY
+            in 500..515 -> WeatherBackgroundType.HAZY
+            else -> WeatherBackgroundType.SUNNY
+        }
     }
 }

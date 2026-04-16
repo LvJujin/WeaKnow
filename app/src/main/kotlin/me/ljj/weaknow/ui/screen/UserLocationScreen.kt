@@ -8,18 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.RestoreFromTrash
@@ -28,30 +25,27 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import kotlinx.coroutines.launch
 import me.ljj.weaknow.core.constant.Padding
 import me.ljj.weaknow.core.constant.Size
 import me.ljj.weaknow.core.util.ToastManager
-import me.ljj.weaknow.domain.response.Now
 import me.ljj.weaknow.domain.model.UserLocation
+import me.ljj.weaknow.domain.response.Now
 import me.ljj.weaknow.ui.component.RoundedCornerCard
 import me.ljj.weaknow.ui.component.SwipeableContainer
 import me.ljj.weaknow.ui.component.TitleContentConstraintType
@@ -157,15 +151,15 @@ fun UserLocationContent(
                 items(userLocationList.size) { index ->
                     val userLocation = userLocationList[index]
                     val nowWeather = viewModel.nowWeathers.collectAsState().value[index]
-                    val swipeState = rememberSwipeToDismissBoxState(
-                        initialValue = SwipeToDismissBoxValue.Settled,
-                        positionalThreshold = { it * 0.5f }
-                    )
+                    var isSwipedOpen by remember { mutableStateOf(false) }
                     val cardHeight = remember { mutableFloatStateOf(0f) }
+                    var resetSwipe: (() -> Unit)? by remember { mutableStateOf(null) }
                     SwipeableContainer(
-                        swipeState = swipeState,
+                        isOpened = isSwipedOpen,
+                        onOpenedChange = { isSwipedOpen = it },
+                        onResetStateReady = { resetSwipe = it },
                         backgroundContent = {
-                            ActionArea(context, viewModel, swipeState, userLocation, cardHeight)
+                            ActionArea(context, viewModel, userLocation, cardHeight, resetSwipe)
                         },
                         foregroundContent = {
                             LocationCard(
@@ -188,26 +182,20 @@ fun UserLocationContent(
 fun ActionArea(
     context: Context,
     viewModel: HomeViewModel,
-    swipeState: SwipeToDismissBoxState,
     userLocation: UserLocation,
-    cardHeight: MutableFloatState
+    cardHeight: MutableFloatState,
+    resetSwipe: (() -> Unit)?
 ) {
-    val scope = rememberCoroutineScope()
     Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(cardHeight.floatValue.dp)
-            .padding(Padding.CARD_INNER)
-            .clip(RoundedCornerShape(Size.ROUNDED_CORNER))
-            .background(MaterialTheme.colorScheme.primary),
+            .height(with(LocalDensity.current) { cardHeight.floatValue.toDp() })
+            .padding(Padding.CARD_INNER),
         horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconButton(
             onClick = {
-                scope.launch {
-                    swipeState.snapTo(SwipeToDismissBoxValue.Settled)
-                }
+                resetSwipe?.invoke()
                 viewModel.deleteLocation(userLocation.id) { result ->
                     if (result){
                         ToastManager.show(context, "删除成功")
@@ -224,20 +212,6 @@ fun ActionArea(
                 modifier = Modifier.size(Size.BUTTON_ICON),
                 imageVector = Icons.Filled.RestoreFromTrash,
                 contentDescription = "删除"
-            )
-        }
-        Spacer(modifier = Modifier.width(Padding.CARD_BETWEEN))
-        IconButton(
-            onClick = {
-                scope.launch {
-                    swipeState.snapTo(SwipeToDismissBoxValue.Settled)
-                }
-            }
-        ) {
-            Icon(
-                modifier = Modifier.size(Size.BUTTON_ICON),
-                imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
-                contentDescription = "关闭"
             )
         }
     }

@@ -87,9 +87,7 @@ enum class PageTag(val description: String) {
     Hourly("逐小时天气"),
     Daily("每日天气"),
     AirQuality("空气质量"),
-    WeatherIndex("天气指数"),
-    Wind("风向风力"),
-    Rain("降雨")
+    WeatherIndex("天气指数")
 }
 
 @Composable
@@ -224,8 +222,6 @@ fun DetailContent(
                         PageTag.Daily -> DailyDetail(viewModel, locationIndex)
                         PageTag.AirQuality -> AirQualityDetail(viewModel, locationIndex)
                         PageTag.WeatherIndex -> WeatherIndexDetail(viewModel, locationIndex)
-                        PageTag.Wind -> WindDetail(viewModel, locationIndex)
-                        PageTag.Rain -> RainDetail(viewModel, locationIndex)
                     }
                 }
             }
@@ -485,7 +481,7 @@ fun DailyDetail(
                     dailies.mapNotNull { daily ->
                         try {
                             LocalDate.parse(daily.fxDate, dateFormatter)
-                        } catch (e: Exception) {
+                        } catch (_: Exception) {
                             null
                         }
                     }.toSet()
@@ -624,10 +620,18 @@ fun DailyDetail(
                             horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
                         ) {
                             DailyWeatherGridItem("${daily.vis}公里", "能见度", Modifier.weight(1f))
-                            DailyWeatherGridItem("${daily.precip}毫米", "降水量", Modifier.weight(1f))
+                            DailyWeatherGridItem(if ((daily.precip.toFloatOrNull() ?: 0f) == 0f) "无降水" else "${daily.precip}毫米", "降水量", Modifier.weight(1f))
                             daily.cloud?.let {
                                 DailyWeatherGridItem("${it}％", "云量", Modifier.weight(1f))
                             }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN)
+                        ) {
+                            DailyWeatherGridItem(if (isDay) daily.windDirDay else daily.windDirNight, "风向", Modifier.weight(1f))
+                            DailyWeatherGridItem((if (isDay) daily.windScaleDay else daily.windScaleNight) + "级", "风力等级", Modifier.weight(1f))
+                            DailyWeatherGridItem((if (isDay) daily.windSpeedDay else daily.windSpeedNight) + "km/h", "风速", Modifier.weight(1f))
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -862,35 +866,5 @@ fun WeatherIndexDetail(
                 }
             }
         }
-    }
-}
-
-@Composable
-fun WindDetail(
-    viewModel: HomeViewModel,
-    locationIndex: Int
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-    ) {
-
-    }
-}
-
-@Composable
-fun RainDetail(
-    viewModel: HomeViewModel,
-    locationIndex: Int
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Padding.CARD_BETWEEN)
-    ) {
-
     }
 }

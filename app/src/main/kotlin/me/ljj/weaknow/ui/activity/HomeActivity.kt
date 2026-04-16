@@ -2,10 +2,8 @@ package me.ljj.weaknow.ui.activity
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -18,6 +16,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -54,8 +53,12 @@ class HomeActivity : ComponentActivity() {
         initViewModel()
         enableEdgeToEdge()
         setContent {
+            val index = viewModel.index.collectAsState().value
+            val now = viewModel.nowWeathers.collectAsState().value
             WeaKnowTheme(
-                darkTheme = if (getWeatherBackgroundType("") == WeatherBackgroundType.NIGHT) true else isSystemInDarkTheme()
+                darkTheme = now[index]?.icon?.let {
+                    getWeatherBackgroundType(it) == WeatherBackgroundType.NIGHT || isSystemInDarkTheme()
+                } ?: isSystemInDarkTheme()
             ) {
                 Navigation(this, viewModel)
             }
@@ -109,12 +112,12 @@ class HomeActivity : ComponentActivity() {
 
     @SuppressLint("BatteryLife")
     private fun checkAndRequestBatteryOptimizationExemption() {
-        val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
         val packageName = packageName
         if (!powerManager.isIgnoringBatteryOptimizations(packageName)) {
             val intent = Intent().apply {
                 action = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-                data = Uri.parse("package:$packageName")
+                data = "package:$packageName".toUri()
             }
             startActivity(intent)
         }
