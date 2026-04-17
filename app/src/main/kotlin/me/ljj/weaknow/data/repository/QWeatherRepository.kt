@@ -4,9 +4,6 @@ import android.content.Context
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import me.ljj.weaknow.core.constant.Key.CERT_SHA1
-import me.ljj.weaknow.core.constant.Key.PACKAGE_NAME
-import me.ljj.weaknow.core.constant.Key.QWEATHER_API_KEY
 import me.ljj.weaknow.core.util.Logger
 import me.ljj.weaknow.data.local.database.AppDatabase
 import me.ljj.weaknow.data.local.entity.AirQualityEntity
@@ -362,9 +359,6 @@ class QWeatherRepository(context: Context) {
     suspend fun lookupCity(location: String, number: Int, range: String = "cn", lang: String = "zh"): Result<CityLookupResponse> {
         return try {
             val response = apiService.lookupCity(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 location,
                 range,
                 number,
@@ -386,9 +380,6 @@ class QWeatherRepository(context: Context) {
         return try {
             val location = "$longitude,$latitude"
             val response = apiService.getNowWeather(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 location
             )
             if (response.isSuccessful) {
@@ -407,9 +398,6 @@ class QWeatherRepository(context: Context) {
         return try {
             val location = "$longitude,$latitude"
             val response = apiService.getDailyWeather(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 "${days}d",
                 location
             )
@@ -429,9 +417,6 @@ class QWeatherRepository(context: Context) {
         return try {
             val location = "$longitude,$latitude"
             val response = apiService.getHourlyWeather(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 "${hours}h",
                 location
             )
@@ -450,9 +435,6 @@ class QWeatherRepository(context: Context) {
     private suspend fun getAirQuality(longitude: Double, latitude: Double): Result<AirQualityResponse> {
         return try {
             val response = apiService.getAirQuality(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 longitude,
                 latitude
             )
@@ -471,9 +453,6 @@ class QWeatherRepository(context: Context) {
     private suspend fun getWeatherIndices(days: Int, longitude: Double, latitude: Double, type: Set<Int>): Result<WeatherIndexResponse> {
         return try {
             val response = apiService.getWeatherIndices(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 "${days}d",
                 "${longitude},${latitude}",
                 type.joinToString(",")
@@ -493,9 +472,6 @@ class QWeatherRepository(context: Context) {
     private suspend fun getWeatherWarning(longitude: Double, latitude: Double, lang: String = "zh"): Result<WeatherWarningResponse> {
         return try {
             val response = apiService.getWeatherWarning(
-                QWEATHER_API_KEY,
-                PACKAGE_NAME,
-                CERT_SHA1,
                 longitude,
                 latitude,
                 lang

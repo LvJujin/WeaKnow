@@ -37,11 +37,9 @@ class AMapRepository(private val context: Context) {
             if (location != null && location.errorCode == 0) {
                 continuation.resume(Result.success(location))
             } else {
-                val errorMsg = if (location != null) {
-                    "定位失败: ${location.errorCode}, ${location.errorInfo}"
-                } else {
-                    "定位失败: 位置信息为空"
-                }
+                val errorMsg = location?.let {
+                    "定位失败: ${it.errorCode}, ${it.errorInfo}"
+                } ?: "定位失败: 位置信息为空"
                 continuation.resume(Result.failure(Exception(errorMsg)))
             }
         }
