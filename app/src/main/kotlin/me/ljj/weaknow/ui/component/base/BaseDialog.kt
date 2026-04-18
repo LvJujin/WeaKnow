@@ -102,7 +102,7 @@ abstract class BaseDialog {
                             ) {
                                 Text(
                                     text = "取消",
-                                    color = MaterialTheme.colorScheme.onPrimary
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }

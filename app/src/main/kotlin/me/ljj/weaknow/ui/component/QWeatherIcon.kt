@@ -25,7 +25,7 @@ import me.ljj.weaknow.core.extension.toSp
 fun QWeatherIcon(
     iconNode: String? = "qweather",
     isFill: Boolean = false,
-    color: Color? = MaterialTheme.colorScheme.onPrimary,
+    color: Color? = MaterialTheme.colorScheme.onSurface,
     size: Dp = Size.ICON,
     pop: String? = null
 ) {
