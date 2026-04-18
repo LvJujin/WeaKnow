@@ -13,7 +13,7 @@ import androidx.compose.ui.platform.LocalContext
 
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF7ED9FF),        // 天蓝
-    onPrimary = Color(0xFF002D41),      // 深蓝黑，适合在浅天蓝上显示
+    onPrimary = Color(0xFF1A252F),      // 深灰蓝，适合在浅天蓝上显示
     secondary = Color(0xFFFF7EB9),      // 亮粉
     onSecondary = Color(0xFF5F003F),    // 深紫红，适合在亮粉上显示
     tertiary = Color(0xFFB9F6CA),       // 薄荷绿
@@ -28,7 +28,7 @@ private val LightColorScheme = lightColorScheme(
 
 private val DarkColorScheme = darkColorScheme(
     primary = Color(0xFF7ED9FF),        // 天蓝
-    onPrimary = Color(0xFF002D41),      // 深蓝黑，适合在天蓝上显示
+    onPrimary = Color(0xFFE3E2E6),      // 浅灰白，适合在天蓝上显示
     secondary = Color(0xFFFF7EB9),      // 亮粉
     onSecondary = Color(0xFF5F003F),    // 深紫红，适合在亮粉上显示
     tertiary = Color(0xFFB9F6CA),       // 薄荷绿

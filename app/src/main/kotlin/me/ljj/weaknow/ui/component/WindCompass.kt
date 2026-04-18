@@ -19,7 +19,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.ljj.weaknow.core.constant.Padding
-import me.ljj.weaknow.core.constant.Width
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -35,14 +34,16 @@ fun WindCompass(
             .padding(Padding.CARD_INNER)
     ) {
         val textMeasurer = rememberTextMeasurer()
-        val arrowColor = MaterialTheme.colorScheme.secondary
+        val secondaryColor = MaterialTheme.colorScheme.secondary
+        val tertiaryColor = MaterialTheme.colorScheme.tertiary
+        val onBackgroundColor = MaterialTheme.colorScheme.onBackground
         Canvas(modifier = Modifier.fillMaxSize()) {
             val canvasWidth = size.width
             val canvasHeight = size.height
             val centerX = canvasWidth / 2
             val centerY = canvasHeight / 2
             val outerRadius = (canvasWidth.coerceAtMost(canvasHeight)) / 2
-            val directionTextStyle = TextStyle(fontSize = 16.sp, color = Color(0xFF424242))
+            val directionTextStyle = TextStyle(fontSize = 16.sp, color = onBackgroundColor)
 
             // 预测量文字高度，确保文字外边缘距边框 CARD_INNER
             val directionTextHalfHeight = textMeasurer.measure("北", style = directionTextStyle)
@@ -51,7 +52,7 @@ fun WindCompass(
 
             // 绘制罗盘边框
             drawCircle(
-                color = Color(0xFFE0E0E0),
+                color = tertiaryColor,
                 radius = outerRadius,
                 center = Offset(centerX, centerY),
                 style = Stroke(width = 2.dp.toPx())
@@ -59,10 +60,10 @@ fun WindCompass(
 
             // 绘制方位文字
             val directions = listOf(
-                Triple("北", 0f, Color(0xFF424242)),
-                Triple("东", 90f, Color(0xFF424242)),
-                Triple("南", 180f, Color(0xFF424242)),
-                Triple("西", 270f, Color(0xFF424242))
+                Triple("北", 0f, onBackgroundColor),
+                Triple("东", 90f, onBackgroundColor),
+                Triple("南", 180f, onBackgroundColor),
+                Triple("西", 270f, onBackgroundColor)
             )
 
             directions.forEach { (text, angle, color) ->
@@ -99,7 +100,7 @@ fun WindCompass(
             val headLineEndX = centerX + cos(arrowAngleRad).toFloat() * headLineEndRadius
             val headLineEndY = centerY + sin(arrowAngleRad).toFloat() * headLineEndRadius
             drawLine(
-                color = arrowColor,
+                color = secondaryColor,
                 start = Offset(headInnerX, headInnerY),
                 end = Offset(headLineEndX, headLineEndY),
                 strokeWidth = 3.dp.toPx(),
@@ -114,7 +115,7 @@ fun WindCompass(
             val tailInnerX = centerX + cos(tailAngleRad).toFloat() * centerCircleRadius
             val tailInnerY = centerY + sin(tailAngleRad).toFloat() * centerCircleRadius
             drawLine(
-                color = arrowColor,
+                color = secondaryColor,
                 start = Offset(tailLineStartX, tailLineStartY),
                 end = Offset(tailInnerX, tailInnerY),
                 strokeWidth = 3.dp.toPx(),
@@ -143,14 +144,14 @@ fun WindCompass(
             }
             drawPath(
                 path = arrowPath,
-                color = arrowColor
+                color = secondaryColor
             )
 
             // 绘制箭头尾部（圆形）
             val tailX = centerX + cos(tailAngleRad).toFloat() * tailRadius
             val tailY = centerY + sin(tailAngleRad).toFloat() * tailRadius
             drawCircle(
-                color = arrowColor,
+                color = secondaryColor,
                 radius = tailCircleRadius,
                 center = Offset(tailX, tailY)
             )
@@ -161,17 +162,11 @@ fun WindCompass(
                 radius = centerCircleRadius,
                 center = Offset(centerX, centerY)
             )
-            drawCircle(
-                color = Color(0xFFE0E0E0),
-                radius = centerCircleRadius,
-                center = Offset(centerX, centerY),
-                style = Stroke(width = Width.BORDER_LINE.toPx())
-            )
 
             // 绘制风力等级文字
             val windScaleStyle = TextStyle(
                 fontSize = 28.sp,
-                color = Color(0xFF2196F3)
+                color = Color.Black
             )
             val windScaleLayout = textMeasurer.measure(windScale, style = windScaleStyle)
             val windScaleWidth = windScaleLayout.size.width.toFloat()
@@ -179,7 +174,7 @@ fun WindCompass(
             drawText(
                 textLayoutResult = windScaleLayout,
                 topLeft = Offset(centerX - windScaleWidth / 2, centerY - windScaleHeight / 2),
-                color = Color(0xFF2196F3)
+                color = Color.Black
             )
         }
     }
