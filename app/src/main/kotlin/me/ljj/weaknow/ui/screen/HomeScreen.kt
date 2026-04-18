@@ -453,7 +453,13 @@ fun HomeContent(
             // 背景渐变遮罩
             .background(
                 Brush.verticalGradient(
-                    colors = if (isSystemInDarkTheme()) {
+                    colors = if (locations.isEmpty()) {
+                        listOf(
+                            Color.Transparent,
+                            Color.Transparent,
+                            Color.Transparent
+                        )
+                    } else if (isSystemInDarkTheme()) {
                         listOf(
                             Color.Black.copy(0.24f),
                             Color.Black.copy(0.48f),
