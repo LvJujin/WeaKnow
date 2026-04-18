@@ -39,6 +39,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -494,8 +495,11 @@ fun DailyDetail(
                         }
                     }
                 }
+                LaunchedEffect(currentIndex) {
+                    selectedDate = availableDates.elementAtOrNull(currentIndex)
+                }
                 if (showDatePicker && selectedDate != null) {
-                    val datePickerState = androidx.compose.material3.rememberDatePickerState(
+                    val datePickerState = rememberDatePickerState(
                         initialSelectedDateMillis = selectedDate!!.toEpochDay() * 86400000,
                         selectableDates = selectableDates
                     )
