@@ -1,6 +1,5 @@
 package me.ljj.weaknow.ui.screen
 
-import android.content.Context
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -92,12 +91,11 @@ enum class PageTag(val description: String) {
 
 @Composable
 fun DetailScreen(
-    context: Context,
     viewModel: HomeViewModel,
     navController: NavController,
     pageTag: PageTag = PageTag.Hourly
 ) {
-    val locationIndex = viewModel.index.collectAsState().value
+    val locationIndex by viewModel.index.collectAsState()
     Scaffold(
         topBar = {
             TopTitleBar(
@@ -462,7 +460,7 @@ fun DailyDetail(
     locationIndex: Int
 ) {
     val dailies = viewModel.dailyWeathers.collectAsState().value[locationIndex]
-    val isFill = viewModel.weatherIconType.collectAsState().value
+    val isFill by viewModel.weatherIconType.collectAsState()
     Column(
         modifier = Modifier
             .fillMaxWidth()

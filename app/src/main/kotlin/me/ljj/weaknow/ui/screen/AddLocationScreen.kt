@@ -281,7 +281,7 @@ private fun SearchResultArea(
     viewModel: HomeViewModel,
     navController: NavController
 ) {
-    val lookupResult = viewModel.lookupResult.collectAsState().value
+    val lookupResult by viewModel.lookupResult.collectAsState()
     Column(
         modifier = Modifier.fillMaxSize()
     ) {
@@ -359,7 +359,7 @@ private fun RecommendedCityArea(
             style = MaterialTheme.typography.titleMedium
         )
         val columnSize = 3
-        val existingLocations = viewModel.userLocationList.collectAsState().value
+        val existingLocations by viewModel.userLocationList.collectAsState()
         LazyVerticalGrid(
             columns = GridCells.Fixed(columnSize),
             modifier = Modifier.fillMaxSize()

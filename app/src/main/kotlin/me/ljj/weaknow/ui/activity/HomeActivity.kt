@@ -17,6 +17,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -53,8 +54,8 @@ class HomeActivity : ComponentActivity() {
         initViewModel()
         enableEdgeToEdge()
         setContent {
-            val index = viewModel.index.collectAsState().value
-            val now = viewModel.nowWeathers.collectAsState().value
+            val index by viewModel.index.collectAsState()
+            val now by viewModel.nowWeathers.collectAsState()
             WeaKnowTheme(
                 darkTheme = now[index]?.icon?.let {
                     getWeatherBackgroundType(it) == WeatherBackgroundType.NIGHT || isSystemInDarkTheme()

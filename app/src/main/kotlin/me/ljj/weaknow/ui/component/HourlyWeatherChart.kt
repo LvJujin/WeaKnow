@@ -305,7 +305,7 @@ private fun HourlyWeatherDetail(
     viewModel: HomeViewModel,
     hourly: Hourly
 ) {
-    val isFill = viewModel.weatherIconType.collectAsState().value
+    val isFill by viewModel.weatherIconType.collectAsState()
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Padding.WIDGET_BETWEEN),

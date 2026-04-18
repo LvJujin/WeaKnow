@@ -17,6 +17,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
@@ -87,7 +88,7 @@ private fun SettingContent(
         ) {
             SettingCategory {
                 // 逐小时天气预报小时数
-                val hourlyWeatherHours = viewModel.hourlyWeatherHours.collectAsState().value
+                val hourlyWeatherHours by viewModel.hourlyWeatherHours.collectAsState()
                 SelectionDialog(
                     Setting.HourlyWeatherHours.selection,
                     Setting.HourlyWeatherHours.selection.options.indexOfFirst {it.value == hourlyWeatherHours}
@@ -101,7 +102,7 @@ private fun SettingContent(
                     Dialog()
                 }
                 // 每日天气预报天数
-                val dailyWeatherDays = viewModel.dailyWeatherDays.collectAsState().value
+                val dailyWeatherDays by viewModel.dailyWeatherDays.collectAsState()
                 SelectionDialog(
                     Setting.DailyWeatherDays.selection,
                     Setting.DailyWeatherDays.selection.options.indexOfFirst {it.value == dailyWeatherDays}
@@ -117,7 +118,7 @@ private fun SettingContent(
             }
             SettingCategory {
                 // 天气图标类型
-                val weatherIconType = viewModel.weatherIconType.collectAsState().value
+                val weatherIconType by viewModel.weatherIconType.collectAsState()
                 SelectionDialog(
                     Setting.WeatherIconType.selection,
                     Setting.WeatherIconType.selection.options.indexOfFirst {it.value == weatherIconType}

@@ -261,7 +261,7 @@ fun Navigation(context: Context, viewModel: HomeViewModel) {
         ) { backStackEntry ->
             val pageTagName = backStackEntry.arguments?.getString("pageTag") ?: PageTag.Hourly.name
             val pageTag = PageTag.valueOf(pageTagName)
-            DetailScreen(context, viewModel, navController, pageTag)
+            DetailScreen(viewModel, navController, pageTag)
         }
     }
 }
@@ -388,8 +388,9 @@ fun BackgroundWallpaper(
     viewModel: HomeViewModel,
     content: @Composable () -> Unit
 ) {
-    val updating = viewModel.updating.collectAsState().value
-    val index = viewModel.index.collectAsState().value
+    val updating by viewModel.updating.collectAsState()
+    val index by viewModel.index.collectAsState()
+    val locations by viewModel.userLocationList.collectAsState()
     val now = viewModel.nowWeathers.collectAsState().value[index]
     val weatherType = now?.let {
         getWeatherBackgroundType(it.icon)
@@ -408,7 +409,7 @@ fun BackgroundWallpaper(
             val compositionResult = rememberLottieComposition(
                 LottieCompositionSpec.RawRes(targetWeatherType.animationRes)
             )
-            if (!updating && compositionResult.isSuccess) {
+            if (!updating && locations.isNotEmpty() && compositionResult.isSuccess) {
                 val composition = compositionResult.value
                 val progress by animateLottieCompositionAsState(
                     composition = composition,
@@ -540,9 +541,9 @@ fun WeatherArea(
         },
         contentAlignment = Alignment.TopCenter
     ) {
-        val currentPage = viewModel.index.collectAsState()
+        val currentPage by viewModel.index.collectAsState()
         val safeInitialPage = if (locations.isNotEmpty()) {
-            currentPage.value.coerceIn(0, locations.size - 1)
+            currentPage.coerceIn(0, locations.size - 1)
         } else { 0 }
         val pagerState = rememberPagerState(
             initialPage = safeInitialPage,
@@ -550,14 +551,14 @@ fun WeatherArea(
         )
         LaunchedEffect(pagerState) {
             snapshotFlow { pagerState.currentPage }.collectLatest { page ->
-                if (page != currentPage.value) {
+                if (page != currentPage) {
                     viewModel.changeIndex(page)
                 }
             }
         }
-        LaunchedEffect(currentPage.value) {
-            if (currentPage.value != pagerState.currentPage) {
-                pagerState.scrollToPage(currentPage.value)
+        LaunchedEffect(currentPage) {
+            if (currentPage != pagerState.currentPage) {
+                pagerState.scrollToPage(currentPage)
             }
         }
         HorizontalPager(
@@ -1140,10 +1141,10 @@ fun getWeatherBackgroundType(
     codeStr: String
 ): WeatherBackgroundType {
     val time = LocalTime.now()
-    if (time.hour >= 20 || time.hour < 6) {
-        return WeatherBackgroundType.NIGHT
+    return if (time.hour >= 19 || time.hour <= 6) {
+        WeatherBackgroundType.NIGHT
     } else {
-        return when (codeStr.toIntOrNull()) {
+        when (codeStr.toIntOrNull()) {
             in 150..153 -> WeatherBackgroundType.NIGHT
             in 300..399 -> WeatherBackgroundType.RAINY
             in 101..104 -> WeatherBackgroundType.CLOUDY
