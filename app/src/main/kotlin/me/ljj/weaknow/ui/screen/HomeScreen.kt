@@ -156,7 +156,7 @@ enum class WeatherBackgroundType(val animationRes: Int) {
     RAINY(R.raw.bg_rainy),
     CLOUDY(R.raw.bg_cloudy),
     SNOWY(R.raw.bg_snowy),
-    HAZY(R.raw.bg_rainy),
+    HAZY(R.raw.bg_hazy),
 }
 
 @Composable
