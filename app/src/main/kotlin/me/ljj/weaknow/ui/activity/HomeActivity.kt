@@ -24,6 +24,8 @@ import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -52,6 +54,7 @@ class HomeActivity : ComponentActivity() {
         initDispatcher()
         initObserver()
         initViewModel()
+        observeWorkManager()
         enableEdgeToEdge()
         setContent {
             val index by viewModel.index.collectAsState()
@@ -165,5 +168,16 @@ class HomeActivity : ComponentActivity() {
         val prefRepository = PrefRepository(this)
         val factory = HomeViewModelFactory(qWeatherRepository, aMapRepository, databaseRepository, prefRepository)
         viewModel = ViewModelProvider(this, factory)[HomeViewModel::class.java]
+    }
+
+    private fun observeWorkManager() {
+        WorkManager.getInstance(this)
+            .getWorkInfosByTagLiveData("weather")
+            .observe(this) { workInfos ->
+                val hasNewSuccess = workInfos.any { it.state == WorkInfo.State.SUCCEEDED }
+                if (hasNewSuccess) {
+                    viewModel.reloadFromLocal()
+                }
+            }
     }
 }

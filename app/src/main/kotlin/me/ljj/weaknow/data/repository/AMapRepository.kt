@@ -12,28 +12,73 @@ import com.amap.api.services.geocoder.RegeocodeQuery
 import com.amap.api.services.geocoder.RegeocodeResult
 import kotlinx.coroutines.suspendCancellableCoroutine
 import me.ljj.weaknow.core.constant.Key
+import me.ljj.weaknow.core.util.Logger
+import me.ljj.weaknow.data.local.database.AppDatabase
+import me.ljj.weaknow.data.local.entity.LocationEntity
 import me.ljj.weaknow.data.remote.client.AMapApiClient
 import me.ljj.weaknow.domain.response.AMapSearchResponse
 import kotlin.coroutines.resume
 
 class AMapRepository(private val context: Context) {
-    // 初始化定位客户端
-    private var locationClient: AMapLocationClient = AMapLocationClient(context)
     private var locationOption: AMapLocationClientOption = AMapLocationClientOption().apply {
-        locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy     // 高精度定位
-        isNeedAddress = true                                                        // 需要地址信息
-        isOnceLocation = true                                                       // 只定位一次
-        httpTimeOut = 10000                                                         // 设置超时时间
+        locationMode = AMapLocationClientOption.AMapLocationMode.Hight_Accuracy
+        isNeedAddress = true
+        isOnceLocation = true
+        httpTimeOut = 10000
     }
     private val apiService = AMapApiClient.apiService
+    private val databaseRepository = DatabaseRepository(AppDatabase.getDatabase(context))
 
-    init {
-        locationClient.setLocationOption(locationOption)
+    /* 组合方法 */
+    suspend fun updateDefaultLocation() {
+        // 先重新定位
+        val locationResult = getLocation()
+        if (locationResult.isSuccess && locationResult.getOrNull()?.errorCode == 0) {
+            locationResult.getOrNull()?.let {
+                val name = if (!it.district.isNullOrBlank()) it.district else it.city
+                val entity = LocationEntity(
+                    0, name, true,
+                    it.longitude, it.latitude,
+                    it.province, it.city, it.district
+                )
+                if (databaseRepository.locationDao().getLocationById(entity.id) != null) {
+                    databaseRepository.locationDao().insertLocation(entity)
+                }
+            }
+        } else {
+            locationResult.exceptionOrNull()?.message?.let {
+                Logger.w("定位失败: $it")
+                Logger.writeToFile(Logger.LogLevel.WARN, "定位失败: $it")
+            }
+        }
     }
 
-    suspend fun getLocation(): Result<AMapLocation> = suspendCancellableCoroutine { continuation ->
+    /* 原子方法 */
+    suspend fun getLocation(): Result<AMapLocation> {
+        return try {
+            kotlinx.coroutines.withTimeout(15_000L) {
+                getLocationInternal()
+            }
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            Logger.w("定位超时")
+            Result.failure(Exception("定位超时"))
+        }
+    }
+
+    private suspend fun getLocationInternal(): Result<AMapLocation> = suspendCancellableCoroutine { continuation ->
+        Logger.d("触发高德地图SDK定位")
+        var resumed = false
+        val client = AMapLocationClient(context.applicationContext).apply {
+            setLocationOption(locationOption)
+        }
         val listener = AMapLocationListener { location ->
-            locationClient.stopLocation()
+            if (resumed) return@AMapLocationListener
+            resumed = true
+            try {
+                client.stopLocation()
+                client.setLocationListener(null)
+                client.onDestroy()
+            } catch (_: Exception) {}
             if (location != null && location.errorCode == 0) {
                 continuation.resume(Result.success(location))
             } else {
@@ -43,20 +88,28 @@ class AMapRepository(private val context: Context) {
                 continuation.resume(Result.failure(Exception(errorMsg)))
             }
         }
-        locationClient.setLocationListener(listener)
-        locationClient.startLocation()
-        // 设置协程取消时的清理逻辑
+        client.setLocationListener(listener)
+        client.startLocation()
         continuation.invokeOnCancellation {
-            locationClient.stopLocation()
-            locationClient.setLocationListener(null)
+            if (!resumed) {
+                resumed = true
+                try {
+                    client.stopLocation()
+                    client.setLocationListener(null)
+                    client.onDestroy()
+                } catch (_: Exception) {}
+            }
         }
     }
 
     suspend fun convertCoordinateToLocation(longitude: Double, latitude: Double): Result<AMapLocation> =
     suspendCancellableCoroutine { continuation ->
-        val geocodeSearch = GeocodeSearch(context)
+        var resumed = false
+        val geocodeSearch = GeocodeSearch(context.applicationContext)
         val listener = object : GeocodeSearch.OnGeocodeSearchListener {
             override fun onRegeocodeSearched(result: RegeocodeResult?, rCode: Int) {
+                if (resumed) return
+                resumed = true
                 if (rCode == 1000 && result != null) {
                     val regeocodeAddress = result.regeocodeAddress
                     val location = AMapLocation("amap").apply {
@@ -79,10 +132,11 @@ class AMapRepository(private val context: Context) {
         geocodeSearch.setOnGeocodeSearchListener(listener)
         val query = RegeocodeQuery(LatLonPoint(latitude, longitude), 200f, GeocodeSearch.AMAP)
         geocodeSearch.getFromLocationAsyn(query)
-        // 设置协程取消时的清理逻辑
         continuation.invokeOnCancellation {
-            // 高德地图 SDK 没有直接取消请求的方法，通过移除监听器来清理
-            geocodeSearch.setOnGeocodeSearchListener(null)
+            if (!resumed) {
+                resumed = true
+                geocodeSearch.setOnGeocodeSearchListener(null)
+            }
         }
     }
 

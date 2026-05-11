@@ -67,7 +67,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -98,7 +97,6 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import me.ljj.weaknow.R
 import me.ljj.weaknow.core.constant.Alpha
 import me.ljj.weaknow.core.constant.Padding
@@ -526,7 +524,6 @@ fun WeatherArea(
     navController: NavController,
     locations: List<UserLocation>
 ) {
-    val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
     val nowWeathers by viewModel.nowWeathers.collectAsState()
     val hourlyWeathers by viewModel.hourlyWeathers.collectAsState()
@@ -538,9 +535,7 @@ fun WeatherArea(
         onRefresh = {
             if (!NetworkUtil.checkAndToast(context)) return@PullToRefreshBox
             isRefreshing = true
-            scope.launch {
-                viewModel.syncWeatherForAll()
-                viewModel.updateAll()
+            viewModel.refresh() {
                 isRefreshing = false
                 ToastManager.show(context, "刷新成功")
             }

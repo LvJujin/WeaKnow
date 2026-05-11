@@ -1,34 +1,20 @@
 package me.ljj.weaknow.data.worker
 
 import android.content.Context
-import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import androidx.work.workDataOf
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import me.ljj.weaknow.core.util.Logger
+import me.ljj.weaknow.data.repository.AMapRepository
 import me.ljj.weaknow.data.repository.QWeatherRepository
 import org.koin.java.KoinJavaComponent.inject
 
 class RealTimeWeatherSyncWorker(
     context: Context,
     params: WorkerParameters
-) : CoroutineWorker(context, params) {
+) : BaseWeatherSyncWorker(context, params) {
     private val qWeatherRepository: QWeatherRepository by inject(QWeatherRepository::class.java)
+    private val aMapRepository: AMapRepository by inject(AMapRepository::class.java)
 
-    override suspend fun doWork(): Result {
-        return withContext(Dispatchers.IO) {
-            try {
-                Logger.writeToFile(Logger.LogLevel.INFO, "RealTimeWeatherSyncWorker执行定时任务")
-                Logger.d("RealTimeWeatherSyncWorker正在同步天气数据...")
-                qWeatherRepository.syncRealTimeWeather()
-                Logger.d("RealTimeWeatherSyncWorker同步天气数据完毕")
-                Result.success(workDataOf("status" to "success"))
-            } catch (e: Exception) {
-                Logger.writeToFile(Logger.LogLevel.ERROR, "RealTimeWeatherSyncWorker同步天气数据失败：\n${e.stackTraceToString()}")
-                Logger.d("RealTimeWeatherSyncWorker同步天气数据失败")
-                Result.failure(workDataOf("error" to e.message))
-            }
-        }
+    override suspend fun syncWeather() {
+        aMapRepository.updateDefaultLocation()
+        qWeatherRepository.syncRealTimeWeather()
     }
 }

@@ -7,7 +7,7 @@ junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
 kotlinxCoroutinesTest = "1.6.4"
-lifecycleRuntimeKtx = "2.6.1"
+lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.8.0"
 composeBom = "2025.09.01"
 lifecycleRuntimeCompose = "2.10.0"
@@ -16,16 +16,15 @@ mockitoCore = "5.7.0"
 navigationCompose = "2.9.6"
 constraintlayoutCompose = "1.0.1"
 room = "2.6.1"
-roomRuntime = "2.5.0"
+roomRuntime = "2.6.1"
 retrofit = "3.0.0"
 converterGson = "3.0.0"
 loggingInterceptor = "4.9.0"
-roomCompiler = "2.5.0"
+roomCompiler = "2.6.1"
 coilCompose = "2.4.0"
 coilSvg = "2.7.0"
 xdmapLocationSearch = "latest.integration"
 workRuntimeKtx = "2.11.1"
-ui = "1.10.6"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -61,7 +60,6 @@ coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilCompose"
 coil-svg = { module = "io.coil-kt:coil-svg", version.ref = "coilSvg" }
 xdmap-location-search = { module = "com.amap.api:3dmap-location-search", version.ref = "xdmapLocationSearch" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "ui" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

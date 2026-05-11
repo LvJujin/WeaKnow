@@ -69,8 +69,7 @@ class HomeViewModel(
             try {
                 updateAll()
                 _updating.value = false
-                qWeatherRepository.syncWeatherForAll()
-                updateAll()
+                refresh()
             } catch (e: Exception) {
                 Logger.e("HomeViewModel初始化失败: ${e.message}")
             } finally {
@@ -79,10 +78,20 @@ class HomeViewModel(
         }
     }
 
-    private fun refresh() {
+    fun refresh(
+        onComplete: () -> Unit = {}
+    ) {
         viewModelScope.launch {
             getPref()
+            aMapRepository.updateDefaultLocation()
             qWeatherRepository.syncWeatherForAll()
+            updateAll()
+            onComplete()
+        }
+    }
+
+    fun reloadFromLocal() {
+        viewModelScope.launch {
             updateAll()
         }
     }
@@ -100,12 +109,6 @@ class HomeViewModel(
     }
 
     /* 本地方法 */
-    fun syncWeatherForAll() {
-        viewModelScope.launch {
-            qWeatherRepository.syncWeatherForAll()
-        }
-    }
-
     suspend fun updateAll() {
         Logger.d("执行全量更新")
         try {
@@ -183,7 +186,7 @@ class HomeViewModel(
         viewModelScope.launch {
             try {
                 val result = databaseRepository.locationDao().insertLocation(location)
-                if (result > 0) {
+                if (result >= 0) {
                     refresh()
                     onComplete(true)
                 } else {

@@ -375,7 +375,7 @@ private fun RecommendedCityArea(
                     columnSize = columnSize,
                     enabled = when (index) {
                         0 -> !existingLocations.any { it.isDefault }
-                        else -> !existingLocations.any { it.name == city.name + "市" }
+                        else -> !existingLocations.any { it.name.contains(city.name) }
                     }
                 ) {
                     if (!NetworkUtil.checkAndToast(context)) return@GridItem
@@ -419,7 +419,7 @@ private fun saveSelectedLocation(
     location: AMapLocation,
     isDefault: Boolean = false
 ) {
-    val id = if (!location.district.isNullOrBlank()) location.adCode.toInt() else location.cityCode.toInt()
+    val id = if (isDefault) 0 else if (!location.district.isNullOrBlank()) location.adCode.toInt() else location.cityCode.toInt()
     val name = if (!location.district.isNullOrBlank()) location.district else location.city
     val entity = LocationEntity(
         id, name, isDefault,
