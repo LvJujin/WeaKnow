@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -30,6 +32,14 @@ android {
         val versionNameFromStrings = versionMatch?.groups?.get(1)?.value ?: "未知版本"
         versionName = versionNameFromStrings
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        val props = Properties()
+        val propsFile = rootProject.file("local.properties")
+        if (propsFile.exists()) props.load(propsFile.inputStream())
+        manifestPlaceholders["AMAP_ANDROID_API_KEY"] = props.getProperty("AMAP_ANDROID_API_KEY", "")
+        // 从local.properties文件中读取敏感信息
+        buildConfigField("String", "CERT_SHA1", "\"${props.getProperty("CERT_SHA1", "")}\"")
+        buildConfigField("String", "QWEATHER_WEB_API_KEY", "\"${props.getProperty("QWEATHER_WEB_API_KEY", "")}\"")
+        buildConfigField("String", "AMAP_WEB_API_KEY", "\"${props.getProperty("AMAP_WEB_API_KEY", "")}\"")
         ndk {
             abiFilters += listOf("armeabi", "armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
@@ -73,6 +83,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {

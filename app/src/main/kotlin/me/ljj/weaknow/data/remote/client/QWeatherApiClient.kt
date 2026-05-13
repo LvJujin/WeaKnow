@@ -20,7 +20,7 @@ object QWeatherApiClient {
     private val headerInterceptor = Interceptor { chain ->
         val originalRequest = chain.request()
         val newRequest = originalRequest.newBuilder()
-            .header("X-QW-Api-Key", Key.QWEATHER_API_KEY)
+            .header("X-QW-Api-Key", Key.QWEATHER_WEB_API_KEY)
             .header("X-Android-Package-Name", Key.PACKAGE_NAME)
             .header("X-Android-Cert", Key.CERT_SHA1)
             .build()

@@ -2,11 +2,9 @@
     <!-- 应用相关 -->
     <string name="app_name_zh">知风雨</string>
     <string name="app_name_en">WeaKnow</string>
-    <string name="app_version_name">0.9.2</string>
+    <string name="app_version_name">0.9.5</string>
     <!-- 项目信息 -->
     <string name="author">吕钜进</string>
     <string name="repository_address">https://gitee.com/ljj2987145363/weaknow</string>
     <string name="license">GNU General Public License v3.0</string>
-    <!-- API Key -->
-    <string name="amap_android_api_key">e05e61324c5a5c2c0bfad043c227d32f</string>
 </resources>
